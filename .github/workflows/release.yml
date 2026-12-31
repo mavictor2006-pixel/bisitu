@@ -179,11 +179,9 @@ jobs:
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "比斯兔 BiSiTu ${TAG}"
+          name: "比斯兔 BiSiTu ${{ inputs.tag || github.ref_name }}"
           tag_name: ${{ inputs.tag || github.ref_name }}
           body_path: release_notes.md
           files: |
             dist/BiSiTu-Android-*.apk
             dist/BiSiTu-iOS-*.ipa
-        env:
-          TAG: ${{ inputs.tag || github.ref_name }}
