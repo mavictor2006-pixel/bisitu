@@ -42,14 +42,17 @@ final class BistuSession {
             }
             return out
         }
-        if let data = try? NSKeyedArchiver.archivedData(withRootObject: props, requiringSecureCoding: false) {
+        if let data = try? NSKeyedArchiver.archivedData(withRootObject: props, requiringSecureCoding: true) {
             UserDefaults.standard.set(data, forKey: cookieDefaultsKey)
         }
     }
 
     func restoreCookies() {
         guard let data = UserDefaults.standard.data(forKey: cookieDefaultsKey),
-              let arr = try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(data) as? [[String: Any]] else {
+              let arr = try? NSKeyedUnarchiver.unarchivedObject(
+                ofClasses: [NSArray.self, NSDictionary.self, NSString.self, NSNumber.self, NSDate.self],
+                from: data
+              ) as? [[String: Any]] else {
             return
         }
         for raw in arr {
