@@ -1,0 +1,41 @@
+name: Bug 反馈
+description: 反馈 Android 或 iOS 客户端的崩溃、显示异常或抓取问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options:
+        - Android
+        - iOS
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本
+      placeholder: 例如：v1.1.2 (4)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 机型与系统版本
+      placeholder: 例如：iQOO / OriginOS 5，或 iPhone 15 / iOS 18
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 请描述具体现象（不要粘贴学号、密码、Cookie 或一卡通 openid 等隐私信息）
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 ...
+        2. 点击 ...
+        3. 出现 ...

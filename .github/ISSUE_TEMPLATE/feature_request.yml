@@ -1,0 +1,25 @@
+name: 功能建议
+description: 提出比斯兔的新功能想法或体验优化建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 期望平台
+      options:
+        - 双端（Android & iOS）
+        - Android
+        - iOS
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望增加或改进什么？
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 使用场景 / 参考产品（可选）
