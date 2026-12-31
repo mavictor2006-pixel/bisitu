@@ -144,22 +144,28 @@ class CachedScheduleRepository(private val db: AppDatabase) {
                 val obj = arr.getJSONObject(i)
                 add(
                     Course(
-                        name = obj.getString("name"),
-                        code = obj.getString("code"),
-                        credit = obj.getString("credit"),
-                        teacher = obj.getString("teacher"),
-                        classroom = obj.getString("classroom"),
-                        campus = obj.getString("campus"),
-                        week = obj.getString("week"),
+                        name = obj.optCleanString("name"),
+                        code = obj.optCleanString("code"),
+                        credit = obj.optCleanString("credit"),
+                        teacher = obj.optCleanString("teacher"),
+                        classroom = obj.optCleanString("classroom"),
+                        campus = obj.optCleanString("campus"),
+                        week = obj.optCleanString("week"),
                         dayOfWeek = obj.getInt("dayOfWeek"),
                         beginSection = obj.getInt("beginSection"),
                         endSection = obj.getInt("endSection"),
-                        beginTime = obj.getString("beginTime"),
-                        endTime = obj.getString("endTime")
+                        beginTime = obj.optCleanString("beginTime"),
+                        endTime = obj.optCleanString("endTime")
                     )
                 )
             }
         }
+    }
+
+    private fun JSONObject.optCleanString(key: String): String {
+        if (isNull(key)) return ""
+        val value = optString(key, "").trim()
+        return if (value.equals("null", ignoreCase = true)) "" else value
     }
 
     private fun serializeTermWeeks(weeks: Map<Int, TermWeek>): String {

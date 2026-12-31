@@ -1,24 +1,31 @@
-name: Release
+name: Release (Android & iOS)
 
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
-  build-and-release:
+  build-android:
+    name: Build Android APK
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7.0.0
+        uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5.4.0
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
-          java-version: "17"
+          java-version: "21"
           distribution: "temurin"
           cache: gradle
 
@@ -30,6 +37,9 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+
+      - name: Run unit tests
+        run: ./gradlew :bistulogin:test :app:testDebugUnitTest --no-daemon
 
       - name: Validate signing secrets
         env:
@@ -46,23 +56,134 @@ jobs:
         run: |
           echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/app/keystore.jks"
 
-      - name: Build release APK
+      - name: Build signed release APK
         env:
           SIGNING_KEYSTORE_PATH: ${{ github.workspace }}/app/keystore.jks
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --no-daemon
 
-      - name: Rename APK to iBistu-{tag}.apk
+      - name: Package Android APK
         run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
-          mv "$APK" "${{ github.workspace }}/iBistu-${{ github.ref_name }}.apk"
+          mv "$APK" "${{ github.workspace }}/BiSiTu-Android-${TAG}.apk"
+          echo "APK_NAME=BiSiTu-Android-${TAG}.apk" >> "$GITHUB_ENV"
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3.0.1
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: "iBistu ${{ github.ref_name }}"
-          tag_name: ${{ github.ref_name }}
-          generate_release_notes: true
-          files: iBistu-${{ github.ref_name }}.apk
+          name: android-apk
+          path: ${{ env.APK_NAME }}
+
+  build-ios:
+    name: Build iOS IPA (unsigned for sideloading)
+    runs-on: macos-15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build Release device .app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project BiSiTu.xcodeproj \
+            -scheme BiSiTu \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -derivedDataPath build/DerivedData \
+            build
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          APP_PATH=$(find build/DerivedData -name "BiSiTu.app" -type d | head -1)
+          test -n "$APP_PATH"
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build
+          zip -qry "${{ github.workspace }}/BiSiTu-iOS-${TAG}.ipa" Payload
+          echo "IPA_NAME=BiSiTu-iOS-${TAG}.ipa" >> "$GITHUB_ENV"
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: ${{ env.IPA_NAME }}
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-android, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download Android artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: dist
+
+      - name: Download iOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-ipa
+          path: dist
+
+      - name: Prepare release notes and checksums
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          APK="dist/BiSiTu-Android-${TAG}.apk"
+          IPA="dist/BiSiTu-iOS-${TAG}.ipa"
+          APK_SHA=$(sha256sum "$APK" | awk '{print $1}')
+          IPA_SHA=$(sha256sum "$IPA" | awk '{print $1}')
+          VERSION_CODE=$(grep -E 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | head -1 | grep -oE '[0-9]+')
+          cat > release_notes.md <<EOF
+          ## 比斯兔 (BiSiTu) ${TAG} 双端正式发布
+
+          versionCode=${VERSION_CODE:-2}
+          sha256=${APK_SHA}
+
+          ### 下载文件
+          - **Android**：\`BiSiTu-Android-${TAG}.apk\`（可直接安装或应用内检查更新）
+          - **iOS**：\`BiSiTu-iOS-${TAG}.ipa\`（未签名安装包，支持 AltStore / SideStore / Sideloadly / TrollStore 侧载安装）
+
+          ### 主要更新
+          - 学期课表 + 逐周课表联合抓取合并，修正调课/停课/分周换教室与异常教师名
+          - 课表新增教学周快速选择器、本周/今日列高亮及日期显示，修复窄格时间换行与第 13 节晚课越界
+          - 官方教务 5.0 线性制 GPA（含 What-If 沙盘）、学习通作业抓取、数智学工/二课零微信直登
+          - 校园一卡通付款码通用化（支持自行绑定个人 \`openid\`，零硬编码）
+          - 全新 Apple HIG 风格三合一百宝箱（自习室 / 自律 & DDL / 校园账本），全项支持自定义
+          - **新增原生 SwiftUI iOS 16+ 客户端**（深海青 × 暖杏橙双端统一设计）
+
+          ### SHA-256 校验
+          - \`BiSiTu-Android-${TAG}.apk\`: \`${APK_SHA}\`
+          - \`BiSiTu-iOS-${TAG}.ipa\`: \`${IPA_SHA}\`
+          EOF
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "比斯兔 BiSiTu ${TAG}"
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          body_path: release_notes.md
+          files: |
+            dist/BiSiTu-Android-*.apk
+            dist/BiSiTu-iOS-*.ipa
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}

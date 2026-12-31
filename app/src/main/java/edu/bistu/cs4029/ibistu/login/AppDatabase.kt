@@ -6,20 +6,29 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import edu.bistu.cs4029.ibistu.schedule.model.MajorPlanCacheEntity
+import edu.bistu.cs4029.ibistu.schedule.model.MajorPlanDao
+import edu.bistu.cs4029.ibistu.schedule.model.NoticeCacheEntity
+import edu.bistu.cs4029.ibistu.schedule.model.NoticeDao
 import edu.bistu.cs4029.ibistu.schedule.model.ScheduleCacheEntity
 import edu.bistu.cs4029.ibistu.schedule.model.ScheduleDao
 import edu.bistu.cs4029.ibistu.schedule.model.ExamCacheEntity
 import edu.bistu.cs4029.ibistu.schedule.model.ExamDao
 
 @Database(
-    entities = [ScheduleCacheEntity::class, ExamCacheEntity::class],
-    version = 4,
+    entities = [
+        ScheduleCacheEntity::class, ExamCacheEntity::class,
+        MajorPlanCacheEntity::class, NoticeCacheEntity::class
+    ],
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun scheduleDao(): ScheduleDao
     abstract fun examDao(): ExamDao
+    abstract val majorPlanDao: MajorPlanDao
+    abstract val noticeDao: NoticeDao
 
     companion object {
         @Volatile
@@ -64,11 +73,62 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** Migration 3→4：将 Cookie 存储迁移至独立的 bistulogin 模块（bistulogin.db）。
-         *  此处仅删除旧 cookies 表；已保存的 Cookie 不予迁移，用户升级后需重新登录。 */
-        private val MIGRATION_3_4 = object : Migration(3, 4) {
+        /** Migration 3→5：新增 major_plan_cache / notice_cache 表。 */
+        private val MIGRATION_3_5 = object : Migration(3, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `major_plan_cache` (
+                        `id` INTEGER NOT NULL,
+                        `major_name` TEXT NOT NULL,
+                        `json_hash` TEXT NOT NULL,
+                        `major_plan_json` TEXT NOT NULL,
+                        `cached_at` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `notice_cache` (
+                        `id` INTEGER NOT NULL,
+                        `json_hash` TEXT NOT NULL,
+                        `notices_json` TEXT NOT NULL,
+                        `cached_at` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        /** Migration 4→5：删除旧 cookies 表（保留书包上下文），并补齐缓存表。 */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("DROP TABLE IF EXISTS `cookies`")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `major_plan_cache` (
+                        `id` INTEGER NOT NULL,
+                        `major_name` TEXT NOT NULL,
+                        `json_hash` TEXT NOT NULL,
+                        `major_plan_json` TEXT NOT NULL,
+                        `cached_at` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `notice_cache` (
+                        `id` INTEGER NOT NULL,
+                        `json_hash` TEXT NOT NULL,
+                        `notices_json` TEXT NOT NULL,
+                        `cached_at` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
             }
         }
 
@@ -79,7 +139,12 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "ibistu.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_5,
+                        MIGRATION_4_5
+                    )
                     .fallbackToDestructiveMigration(false)
                     .build()
                     .also { INSTANCE = it }

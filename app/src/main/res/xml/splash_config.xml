@@ -1,32 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <splash_items>
-    <item content="孩子们 我回来了" author="科比布莱恩特" />
-    <item content="你跑不过我你信吗" author="张雪峰" />
-    <item content="xyh市区" author="jzy" />
-    <item content="重铸LCK的荣光，我辈义不容辞" author="ShowMaker" />
-    <item content="我在研究MSI的对手了" author="Clearlove" />
-    <item content="在座的各位都是垃圾" author="Doublelift" />
-    <item content="四个中国人赢不了，但五个中国人肯定能赢" author="米勒" />
-    <item content="我就是我，我就是Tian" author="Tian" />
-    <item content="我好久好久渴望这个冠军了" author="Rookie" />
-    <item content="乌兹，永远滴神" author="山泥若" />
-    <item content="把把给我整个弱势打野" author="Ning" />
-    <item content="我依旧是世一上" author="Bin" />
-    <item content="三个打一个被反杀，你会不会玩？" author="rOtK" />
-    <item content="拿梦想做赌注，我怎么舍得输" author="ZSMJ" />
-    <item content="WDNMD" author="茄子" />
-    <item content="没有成绩，连呼吸都是错的" author="BurNIng" />
-    <item content="许哥是区" author="炫神（主播）/ ShowMaker" />
-    <item content="你说得对，但是这就是奎桑提" author="ShowMaker" />
-    <item content="打进四强就算成功" author="knight" />
-    <item content="我们是冠军！" author="米勒" />
-    <item content="翻过那座山，他们就会听到你的故事" author="LPL S9" />
-    <item content="天不生TheShy，LPL上单万古如长夜" author="TheShy" />
-    <item content="不破不立" author="EDG" />
-    <item content="我开玩笑的" author="Faker" />
-    <item content="也许有一天，我是说也许" author="管泽元" />
-    <item content="Let's go！" author="ZmjjKK" />
-    <item content="I'm the best in the world" author="s1mple" />
-    <item content="This is for you, mom" author="s1mple" />
-    <item content="Maybe not today, but one day I'll be a champion" author="NiKo" />
+    <item content="早八不是惩罚，是沙河的风在提醒你：活着真好。" author="比斯兔 · 晨间广播" />
+    <item content="代码一次编译通过的那一秒，比一食堂抢到最后一份香锅还爽。" author="某不愿透露姓名的智能人" />
+    <item content="行列式算到第三行忘了符号，不要慌，重新来一遍就对了。" author="线代幸存者" />
+    <item content="一食堂和二食堂之间，隔着一个叫做「今天到底吃啥」的世纪难题。" author="干饭研究院" />
+    <item content="二课学分凑不够的时候，突然觉得每场讲座都闪烁着智慧的光。" author="学分猎人" />
+    <item content="DDL 是第一生产力，哪怕离截止只剩 3 小时 12 分钟。" author="效率观察室" />
+    <item content="愿你的指针永不越界，愿你的高数永不挂科。" author="比斯兔祝福" />
+    <item content="在太行路的风里走快一点，不是因为冷，是为了早八不迟到。" author="沙河通勤指南" />
+    <item content="图书馆靠窗的位置和满分实验报告一样，都需要早起。" author="自习室常客" />
+    <item content="别问为什么昨天学过的全忘了，缓存过期了，重新加载一下。" author="大脑垃圾回收器" />
+    <item content="把大目标拆成今天这一小步，比躺在床上焦虑一百倍管用。" author="比斯兔便签" />
+    <item content="微信里找不到的付款码和活动广场，在这里点一下就出来。" author="比斯兔 · 省一步是一步" />
+    <item content="食堂阿姨手抖没关系，生活偶尔少一勺肉，明天总能多加个蛋。" author="乐观干饭人" />
+    <item content="调试 bug 最玄学的时刻：加了行 printf，它突然就好了。" author="玄学计算机" />
+    <item content="你以为的走弯路，可能正在悄悄攒下一张漂亮的简历。" author="比斯兔 · 成长日志" />
+    <item content="校园里最治愈的声音：下课铃、外卖电话，还有室友说「顺便帮你带了」。" author="宿舍生活实录" />
+    <item content="别盯着别人的绩点内耗，把自己的下一节高数听明白就赢一半。" author="比斯兔 · 学习小抄" />
+    <item content="如果今天实在不想动，那就去吃顿好的，然后睡一觉重启系统。" author="情绪运维手册" />
+    <item content="大学四年的标准答案只有一条：多试几次，别太早给自己设限。" author="比斯兔 · 致新生" />
+    <item content="每一次按下「检查更新」，都是把麻烦留给自己，把方便留给同学。" author="比斯兔开发日志" />
+    <item content="早起的鸟儿有虫吃，晚睡的程序猿有 bug 改。" author="深夜自习室" />
+    <item content="其实没那么难，难的是打开课本的前三分钟。" author="比斯兔 · 番茄钟" />
+    <item content="愿你在北信科的每一个冬天，都有热乎的饭、靠谱的队友和满格的 Wi-Fi。" author="比斯兔 · 沙河" />
+    <item content="实验报告不会写？先把截图贴整齐，灵感通常会在排版时出现。" author="实验室冷知识" />
+    <item content="天气转凉，记得加衣服；电量低了，记得带充电宝；想家了，打个电话。" author="比斯兔 · 温暖提示" />
+    <item content="不要在深夜做重大决定，也不要在饿肚子的时候逛食堂。" author="生活小律" />
+    <item content="兔子跑得快不是因为急，是因为知道自己要去哪儿。" author="比斯兔 BiSiTu" />
+    <item content="今天也是值得认真过的一天。" author="比斯兔 · 每日一句" />
 </splash_items>

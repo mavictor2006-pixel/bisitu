@@ -1,7 +1,9 @@
 package edu.bistu.cs4029.ibistu.login
 
 import com.tencent.kona.crypto.KonaCryptoProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.Cookie
 import okhttp3.CookieJar
@@ -41,12 +43,18 @@ class BistuLogin(
     private val cookieStorage: CookieStorage? = null,
     private val logger: LoginLogger = LoginLogger.NONE,
     injectedRedirectClient: OkHttpClient? = null,
-    injectedClient: OkHttpClient? = null
+    injectedClient: OkHttpClient? = null,
+    private val publicKeyStore: PublicKeyStore? = null
 ) {
 
     companion object {
         const val SSO_BASE = "https://sso.bistu.edu.cn"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+
+        /** 取公钥失败时的最大尝试次数（含首次）。 */
+        private const val PUBLIC_KEY_MAX_ATTEMPTS = 3
+        /** 重试基础间隔，按 1s / 2s 递增。 */
+        private const val PUBLIC_KEY_RETRY_BASE_MS = 1000L
 
         init {
             if (Security.getProvider("KonaCrypto") == null) {
@@ -82,12 +90,14 @@ class BistuLogin(
 
     private val cookieJar = object : CookieJar {
         override fun loadForRequest(url: HttpUrl): List<Cookie> =
-            cookieStore.filter { it.matches(url) }
+            synchronized(cookieStore) { cookieStore.filter { it.matches(url) } }
 
         override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
-            cookies.forEach { newCookie ->
-                cookieStore.removeAll { it.name == newCookie.name && it.matches(url) }
-                cookieStore.add(newCookie)
+            synchronized(cookieStore) {
+                cookies.forEach { newCookie ->
+                    cookieStore.removeAll { it.name == newCookie.name && it.matches(url) }
+                    cookieStore.add(newCookie)
+                }
             }
         }
     }
@@ -107,19 +117,21 @@ val client: OkHttpClient =
 
     /** 获取指定名称的 Cookie 值（匹配所有域） */
     fun getCookie(name: String): String? =
-        cookieStore.firstOrNull { it.name == name }?.value
+        synchronized(cookieStore) { cookieStore.firstOrNull { it.name == name }?.value }
 
     /** 获取所有 Cookie（用于持久化） */
-    fun getAllCookies(): List<Cookie> = cookieStore.toList()
+    fun getAllCookies(): List<Cookie> = synchronized(cookieStore) { cookieStore.toList() }
 
     /** 从持久化存储恢复 Cookie 到内存 */
     suspend fun restoreCookies() {
         val storage = cookieStorage ?: return
         val cookies = storage.loadAll()
         logger.debug("restoreCookies: loaded ${cookies.size} cookies from storage")
-        cookies.forEach { cookie ->
-            cookieStore.removeAll { it.name == cookie.name && it.domain == cookie.domain }
-            cookieStore.add(cookie)
+        synchronized(cookieStore) {
+            cookies.forEach { cookie ->
+                cookieStore.removeAll { it.name == cookie.name && it.domain == cookie.domain }
+                cookieStore.add(cookie)
+            }
         }
     }
 
@@ -127,8 +139,10 @@ val client: OkHttpClient =
     suspend fun persistCookies() {
         val storage = cookieStorage ?: return
         val transientNames = setOf("COOKIE_INFO")
-        val toSave = cookieStore.filter { it.name !in transientNames }
-        logger.debug("persistCookies: saving ${toSave.size}/${cookieStore.size} cookies (filtered: COOKIE_INFO)")
+        val (toSave, totalSize) = synchronized(cookieStore) {
+            cookieStore.filter { it.name !in transientNames } to cookieStore.size
+        }
+        logger.debug("persistCookies: saving ${toSave.size}/$totalSize cookies (filtered: COOKIE_INFO)")
         storage.saveAll(toSave)
     }
 
@@ -140,8 +154,12 @@ val client: OkHttpClient =
 
     /** 清空所有 Cookie（内存 + 持久化存储） */
     suspend fun clearAllCookies() {
-        logger.debug("clearAllCookies: clearing ${cookieStore.size} cookies")
-        cookieStore.clear()
+        val clearedSize = synchronized(cookieStore) {
+            val size = cookieStore.size
+            cookieStore.clear()
+            size
+        }
+        logger.debug("clearAllCookies: clearing $clearedSize cookies")
         cookieStorage?.let { storage ->
             storage.clearAll()
         }
@@ -157,8 +175,9 @@ val client: OkHttpClient =
             }
             logger.debug("========== STORAGE DUMP END ==========")
         }
-        logger.debug("========== MEMORY DUMP (${cookieStore.size} cookies) ==========")
-        cookieStore.forEach { c ->
+        val snapshot = synchronized(cookieStore) { cookieStore.toList() }
+        logger.debug("========== MEMORY DUMP (${snapshot.size} cookies) ==========")
+        snapshot.forEach { c ->
             logger.debug("  ${c.name}: domain=${c.domain} path=${c.path} value=${c.value.take(300)}")
         }
         logger.debug("========== MEMORY DUMP END ==========")
@@ -296,8 +315,40 @@ val client: OkHttpClient =
 
     // ── SSO API ──────────────────────────────────────────────
 
-    /** 步骤 1: 访问 SSO 首页获取 COOKIE_INFO（含 flowKey）+ SM2 公钥 */
+    /**
+     * 步骤 1: 访问 SSO 首页获取 COOKIE_INFO（含 flowKey）+ SM2 公钥。
+     *
+     * 该接口在校方 Redis 异常时返回 500，故失败会自动重试；
+     * 重试用尽后回落到 [publicKeyStore] 里缓存的公钥，都没有才抛 [AuthException]。
+     */
     suspend fun getPublicKey(): String = withContext(Dispatchers.IO) {
+        var lastError: AuthException? = null
+        for (attempt in 0 until PUBLIC_KEY_MAX_ATTEMPTS) {
+            try {
+                val key = fetchPublicKey()
+                runCatching { publicKeyStore?.save(key) }
+                    .onFailure { logger.debug("getPublicKey: 缓存公钥失败 ${it.message}") }
+                return@withContext key
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AuthException) {
+                lastError = e
+                logger.debug("getPublicKey: 第 ${attempt + 1} 次失败 — ${e.message}")
+                if (attempt < PUBLIC_KEY_MAX_ATTEMPTS - 1) {
+                    delay(PUBLIC_KEY_RETRY_BASE_MS shl attempt)
+                }
+            }
+        }
+        val cached = runCatching { publicKeyStore?.load() }.getOrNull()
+        if (!cached.isNullOrBlank()) {
+            logger.info("getPublicKey: 服务端取公钥失败，改用本地缓存公钥")
+            return@withContext cached
+        }
+        throw lastError ?: AuthException("获取公钥失败，请稍后重试")
+    }
+
+    /** 单次取公钥：先建立 session cookie，再请求 /api/reset/rules。 */
+    private fun fetchPublicKey(): String {
         val service = java.net.URLEncoder.encode(
             "https://uc.bistu.edu.cn/api/login?target=https://uc.bistu.edu.cn/user/login",
             "UTF-8"
@@ -306,16 +357,29 @@ val client: OkHttpClient =
         redirectClient.newCall(Request.Builder().url(initUrl).get().build()).execute().close()
 
         val req = Request.Builder().url("$SSO_BASE/api/reset/rules").get().build()
-        val resp = client.newCall(req).execute()
-        val body = resp.body.string()
-        resp.close()
+        val body = client.newCall(req).execute().use { it.body.string() }
 
-        val json = JSONObject(body)
-        if (json.optInt("code") != 200) throw AuthException("获取公钥失败: $body")
+        val json = runCatching { JSONObject(body) }.getOrNull()
+            ?: throw AuthException("统一认证服务器返回异常响应，请稍后重试")
+        if (json.optInt("code") != 200) throw AuthException(describePublicKeyError(json))
 
-        json.getJSONObject("data")
-            .getJSONObject("encrypt")
-            .getString("publicKey")
+        return runCatching {
+            json.getJSONObject("data")
+                .getJSONObject("encrypt")
+                .getString("publicKey")
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: throw AuthException("统一认证返回的公钥为空，请稍后重试")
+    }
+
+    /** 把服务端的错误码翻译成用户能看懂的提示，避免把整段 JSON 抛到界面上。 */
+    private fun describePublicKeyError(json: JSONObject): String {
+        val code = json.optInt("code")
+        val message = json.optString("msg", "")
+        return when {
+            code == 500 -> "统一认证服务器故障（获取公钥返回 500），请稍后重试"
+            message.isNotBlank() -> "获取公钥失败：$message"
+            else -> "获取公钥失败（code=$code），请稍后重试"
+        }
     }
 
     /** 从 COOKIE_INFO cookie 解析 flowKey */
@@ -437,9 +501,13 @@ val client: OkHttpClient =
     }
 
     /** GET 请求（携带 session cookie） */
-    suspend fun get(url: String): String = withContext(Dispatchers.IO) {
-        val req = Request.Builder().url(url).get().build()
-        client.newCall(req).execute().use { response ->
+    suspend fun get(url: String): String = getWithHeaders(url, emptyMap())
+
+    /** GET 请求（携带 session cookie + 自定义请求头） */
+    suspend fun getWithHeaders(url: String, headers: Map<String, String>): String = withContext(Dispatchers.IO) {
+        val builder = Request.Builder().url(url).get()
+        headers.forEach { (k, v) -> builder.header(k, v) }
+        client.newCall(builder.build()).execute().use { response ->
             response.body.string()
         }
     }

@@ -78,7 +78,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     Log.e(TAG, "Failed to load the cached schedule", exception)
                     ScheduleWidgetModel(
                         "今日课表",
-                        "iBistu",
+                        "比斯兔",
                         context.getString(R.string.schedule_widget_load_failed),
                         emptyList()
                     )
@@ -262,7 +262,7 @@ internal object ScheduleWidgetFormatter {
      */
     fun build(schedule: ScheduleData?, date: LocalDate, time: LocalTime): ScheduleWidgetModel {
         if (schedule == null) {
-            return ScheduleWidgetModel("今日课表", "iBistu", "打开应用登录并加载课表", emptyList())
+            return ScheduleWidgetModel("今日课表", "比斯兔", "打开应用登录并加载课表", emptyList())
         }
         val currentWeek = weekNumberOn(schedule, date)
         val title = currentWeek?.let { "今日课表 · 第${it}周" } ?: "近期课表"

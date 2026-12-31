@@ -13,19 +13,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import edu.bistu.cs4029.ibistu.common.state.AppState
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +66,7 @@ fun ProfilePage(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -70,7 +79,7 @@ fun ProfilePage(
         }
 
         if (state.isLoggedIn) {
-            LoggedInContent(state)
+            LoggedInContent(state, scope)
             return@Column
         }
 
@@ -81,7 +90,9 @@ fun ProfilePage(
 }
 
 @Composable
-private fun LoggedInContent(state: AppState) {
+private fun LoggedInContent(state: AppState, scope: CoroutineScope) {
+    var syncing by remember { mutableStateOf(false) }
+    var syncStatus by remember { mutableStateOf("") }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -168,6 +179,51 @@ private fun LoggedInContent(state: AppState) {
     }
 
     Spacer(Modifier.height(20.dp))
+    Button(
+        enabled = !syncing,
+        onClick = {
+            syncing = true
+            syncStatus = ""
+            scope.launch {
+                try {
+                    val termCode = state.termCode.takeIf { it.isNotBlank() }
+                    val schedule = state.scheduleRepo.fetchAndCache(state.login, termCode)
+                    state.applySchedule(schedule)
+                    runCatching {
+                        state.exams = state.examRepo.fetchAndCache(state.login, schedule.termCode)
+                    }
+                    state.refreshExtraData()
+                    syncStatus = "同步完成"
+                } catch (e: Exception) {
+                    syncStatus = "同步失败：${e.message?.takeIf { it.isNotBlank() } ?: "请检查网络"}"
+                } finally {
+                    syncing = false
+                }
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        if (syncing) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(8.dp))
+            Text("同步中...")
+        } else {
+            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("同步教务数据")
+        }
+    }
+    if (syncStatus.isNotBlank()) {
+        Spacer(Modifier.height(6.dp))
+        Text(
+            syncStatus,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (syncStatus.startsWith("同步失败")) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.primary
+        )
+    }
+
+    Spacer(Modifier.height(10.dp))
     OutlinedButton(
         onClick = state::clearSession,
         modifier = Modifier.fillMaxWidth()
@@ -205,7 +261,7 @@ private fun LoginForm(
     onDebugTapsChange: (Int) -> Unit
 ) {
     Text(
-        "iBistu 登录",
+        "比斯兔登录",
         style = MaterialTheme.typography.headlineSmall,
         modifier = Modifier.clickable {
             val updatedTaps = debugTaps + 1
@@ -232,6 +288,8 @@ private fun LoginForm(
     )
     Spacer(Modifier.height(12.dp))
 
+    var passwordVisible by remember { mutableStateOf(false) }
+
     OutlinedTextField(
         value = state.password,
         onValueChange = {
@@ -240,7 +298,15 @@ private fun LoginForm(
         },
         label = { Text("密码") },
         singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
+        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = {
+            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                Icon(
+                    imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    contentDescription = if (passwordVisible) "隐藏密码" else "显示密码"
+                )
+            }
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.fillMaxWidth()
     )
@@ -285,10 +351,12 @@ private fun login(state: AppState, scope: CoroutineScope) {
             state.loginResult = result
             state.isLoggedIn = result.isSuccess
             if (result.isSuccess) {
+                state.password = ""
                 val schedule = state.scheduleRepo.fetchAndCache(state.login)
                 state.applySchedule(schedule)
                 val exams = state.examRepo.fetchAndCache(state.login, schedule.termCode)
                 state.exams = exams
+                state.refreshExtraData()
             } else {
                 state.errorMessage = result.message.ifBlank { "登录失败: code=${result.code}" }
             }

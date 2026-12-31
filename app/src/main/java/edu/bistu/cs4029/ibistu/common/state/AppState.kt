@@ -6,9 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import edu.bistu.cs4029.ibistu.chaoxing.ChaoxingHomework
 import edu.bistu.cs4029.ibistu.common.preferences.AppPreferences
+import edu.bistu.cs4029.ibistu.grades.GradesResult
 import edu.bistu.cs4029.ibistu.login.BistuLogin
 import edu.bistu.cs4029.ibistu.login.LoginResult
+import edu.bistu.cs4029.ibistu.schedule.AcademicProgress
 import edu.bistu.cs4029.ibistu.schedule.Course
 import edu.bistu.cs4029.ibistu.schedule.EmptyClassroom
 import edu.bistu.cs4029.ibistu.schedule.EmptyClassroomQuery
@@ -18,13 +21,19 @@ import edu.bistu.cs4029.ibistu.schedule.ScheduleData
 import edu.bistu.cs4029.ibistu.schedule.ScheduleUtils
 import edu.bistu.cs4029.ibistu.schedule.TermOption
 import edu.bistu.cs4029.ibistu.schedule.TermWeek
+import edu.bistu.cs4029.ibistu.schedule.fetchAcademicProgress
 import edu.bistu.cs4029.ibistu.schedule.fetchEmptyClassrooms
 import edu.bistu.cs4029.ibistu.login.AndroidLogger
 import edu.bistu.cs4029.ibistu.login.AppDatabase
 import edu.bistu.cs4029.ibistu.login.LoginDatabase
 import edu.bistu.cs4029.ibistu.login.RoomCookieStorage
+import edu.bistu.cs4029.ibistu.login.PrefsPublicKeyStore
+import edu.bistu.cs4029.ibistu.schedule.MajorPlan
+import edu.bistu.cs4029.ibistu.schedule.Notice
 import edu.bistu.cs4029.ibistu.schedule.CachedScheduleRepository
 import edu.bistu.cs4029.ibistu.schedule.CachedExamRepository
+import edu.bistu.cs4029.ibistu.schedule.CachedMajorPlanRepository
+import edu.bistu.cs4029.ibistu.schedule.CachedNoticeRepository
 import edu.bistu.cs4029.ibistu.settings.AutoMuteScheduler
 import edu.bistu.cs4029.ibistu.settings.ClassReminderScheduler
 import edu.bistu.cs4029.ibistu.widget.ScheduleWidgetProvider
@@ -32,6 +41,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
@@ -42,9 +54,11 @@ import java.time.format.DateTimeFormatter
 class AppState(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = AppPreferences(appContext)
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val login = BistuLogin(
         RoomCookieStorage(LoginDatabase.getInstance(appContext).cookieDao()),
-        AndroidLogger("iBistuLogin")
+        AndroidLogger("iBistuLogin"),
+        publicKeyStore = PrefsPublicKeyStore(appContext)
     )
 
     init {
@@ -52,6 +66,16 @@ class AppState(context: Context) {
     }
     val scheduleRepo by lazy { CachedScheduleRepository(AppDatabase.getInstance(appContext)) }
     val examRepo by lazy { CachedExamRepository(AppDatabase.getInstance(appContext)) }
+    val majorPlanRepo by lazy { CachedMajorPlanRepository(AppDatabase.getInstance(appContext).majorPlanDao) }
+    val noticesRepo by lazy { CachedNoticeRepository(AppDatabase.getInstance(appContext).noticeDao) }
+
+    /** 恢复学习通登录态（启动时调用一次）。 */
+    var chaoxingRestored = false
+    fun restoreChaoxingSession() {
+        if (chaoxingRestored) return
+        chaoxingRestored = true
+        edu.bistu.cs4029.ibistu.chaoxing.ChaoxingClient.restoreCookies(appContext)
+    }
 
     var studentId by mutableStateOf("")
     var password by mutableStateOf("")
@@ -85,8 +109,94 @@ class AppState(context: Context) {
 
     var exams by mutableStateOf<List<Exam>>(emptyList())
     var showExamPage by mutableStateOf(false)
+    var majorPlan by mutableStateOf<MajorPlan?>(null)
+    var academicProgress by mutableStateOf<AcademicProgress?>(null)
+    var notices by mutableStateOf<List<Notice>>(emptyList())
+    var noticesLoading by mutableStateOf(false)
+    var gradesByTerm by mutableStateOf<Map<String, GradesResult>>(emptyMap())
+    var chaoxingHomework by mutableStateOf<List<ChaoxingHomework>>(emptyList())
+    var chaoxingLoaded by mutableStateOf(false)
+    var dismissedHomeworkIds by mutableStateOf(prefs.dismissedHomeworkIds)
 
-    // ── 空教室查询 ──────────────────────────────────────────
+    fun dismissHomework(id: String) {
+        val updated = dismissedHomeworkIds + id
+        dismissedHomeworkIds = updated
+        prefs.dismissedHomeworkIds = updated
+    }
+
+    fun restoreDismissedHomework() {
+        dismissedHomeworkIds = emptySet()
+        prefs.dismissedHomeworkIds = emptySet()
+    }
+
+    /** 预加载本地 Room 缓存，确保离线和冷启动时立即可用。 */
+    suspend fun loadAllCaches() {
+        val (cachedSchedule, cachedExams, cachedPlan, cachedNotices) = withContext(Dispatchers.IO) {
+            coroutineScope {
+                val s = async { runCatching { scheduleRepo.loadCached() }.getOrNull() }
+                val e = async { runCatching { examRepo.loadCached() }.getOrNull() }
+                val p = async { runCatching { majorPlanRepo.loadCached() }.getOrNull() }
+                val n = async { runCatching { noticesRepo.loadCached() }.getOrNull() }
+                CacheSnapshot(s.await(), e.await(), p.await(), n.await())
+            }
+        }
+        withContext(Dispatchers.Main) {
+            if (cachedSchedule != null) {
+                applySchedule(cachedSchedule)
+            }
+            if (cachedExams != null) {
+                exams = cachedExams
+            }
+            if (cachedPlan != null) {
+                majorPlan = cachedPlan
+            }
+            if (!cachedNotices.isNullOrEmpty()) {
+                notices = cachedNotices
+            }
+        }
+    }
+
+    private data class CacheSnapshot(
+        val schedule: ScheduleData?,
+        val exams: List<Exam>?,
+        val majorPlan: MajorPlan?,
+        val notices: List<Notice>?
+    )
+
+    /**
+     * 并行拉取培养方案 + 学业进度 + 教学通知（均不使用学期参数，随用户登录即可刷新）。
+     */
+    fun refreshExtraData() {
+        if (!isLoggedIn) return
+        appScope.launch {
+            withContext(Dispatchers.Main) { noticesLoading = true }
+            try {
+                coroutineScope {
+                    val planDeferred = async {
+                        runCatching { majorPlanRepo.fetchAndCache(login) }.getOrNull()
+                    }
+                    val progressDeferred = async {
+                        runCatching { fetchAcademicProgress(login) }.getOrNull()
+                    }
+                    val noticesDeferred = async {
+                        runCatching { noticesRepo.fetchAndCache(login) }.getOrDefault(emptyList())
+                    }
+                    val freshPlan = planDeferred.await()
+                    val freshProgress = progressDeferred.await()
+                    val freshNotes = noticesDeferred.await()
+                    withContext(Dispatchers.Main) {
+                        if (freshPlan != null) majorPlan = freshPlan
+                        if (freshProgress != null) academicProgress = freshProgress
+                        if (freshNotes.isNotEmpty()) notices = freshNotes
+                    }
+                }
+            } finally {
+                withContext(Dispatchers.Main) { noticesLoading = false }
+            }
+        }
+    }
+
+// ── 空教室查询 ──────────────────────────────────────────
     /** 长按位置对应的查询描述文本（如 "周一 第3-4节 09:50-11:30"）。 */
     var queryContextText by mutableStateOf("")
     /** 是否正在查询空教室。 */
@@ -103,6 +213,7 @@ class AppState(context: Context) {
     private var emptyClassroomQueryGeneration = 0L
 
     fun applySchedule(schedule: ScheduleData) {
+        val isSameTerm = termCode.isNotBlank() && schedule.termCode == termCode
         termCode = schedule.termCode
         termName = schedule.termName
         courses = schedule.courses
@@ -110,7 +221,10 @@ class AppState(context: Context) {
         if (schedule.termWeeks.isNotEmpty()) {
             termWeeks = schedule.termWeeks
         }
-        exams = emptyList()
+        // 同一学期刷新课表时保留已有考试安排，避免考试列表被清空
+        if (!isSameTerm) {
+            exams = emptyList()
+        }
         // 周范围：使用学期实际周数（来自 termWeeks）和课程数据的较大值
         val courseMaxWeek = courses.flatMap { ScheduleUtils.getCourseWeeks(it.week) }.maxOrNull() ?: 0
         val termMaxWeek = termWeeks.keys.maxOrNull() ?: 0
@@ -120,7 +234,9 @@ class AppState(context: Context) {
             termWeeks.keys.minOrNull() ?: 1
         )
         weekRange = minWeek..(maxWeek + 1)
-        currentWeek = weekRange.first
+        if (!isSameTerm || currentWeek !in weekRange) {
+            currentWeek = resolveCurrentWeek(termWeeks, weekRange)
+        }
 
         // 首次加载或用户未手动选择时，自动选中当前学期
         if (selectedTermName.isBlank()) {
@@ -151,16 +267,48 @@ class AppState(context: Context) {
         loadTermList()
     }
 
+    /**
+     * 依据今天的日期在学期日历中定位当前教学周：
+     * 1. 优先选择日期区间覆盖今天的周；
+     * 2. 否则选择最近一个已经开始的周（如日历缺少当天数据）；
+     * 3. 日历为空或尚未开学时回退到课表首周。
+     */
+    private fun resolveCurrentWeek(weeks: Map<Int, TermWeek>, weekRange: IntRange): Int {
+        if (weeks.isEmpty()) return weekRange.first
+        val today = LocalDate.now()
+        val calendar = weeks.mapNotNull { (weekNumber, week) ->
+            val start = parseTermDate(week.startDate) ?: return@mapNotNull null
+            val end = parseTermDate(week.endDate) ?: start.plusDays(6)
+            Triple(weekNumber, start, end)
+        }
+        calendar.firstOrNull { (_, start, end) -> !today.isBefore(start) && !today.isAfter(end) }
+            ?.let { return it.first }
+        return calendar.filter { (_, start, _) -> !today.isBefore(start) }
+            .maxByOrNull { it.second }
+            ?.first
+            ?: weekRange.first
+    }
+
+    /** 解析教务处返回的周日期，兼容 "yyyy-MM-dd" 与带时间的格式。 */
+    private fun parseTermDate(text: String): LocalDate? {
+        val datePart = text.trim().substringBefore(' ').substringBefore('T')
+        if (datePart.length < 10) return null
+        return runCatching { LocalDate.parse(datePart.substring(0, 10), dateFormatter) }.getOrNull()
+    }
+
     /** 更新用户选择的学期，同时持久化到 SharedPreferences。 */
     fun selectTerm(term: String) {
         selectedTermName = term
         prefs.selectedTermName = term
     }
 
+    /** 依据今天的日期在学期日历中定位当前教学周（供“回到本周”等场景复用）。 */
+    fun resolveTodayWeek(): Int = resolveCurrentWeek(termWeeks, weekRange)
+
     /** 加载学期列表并缓存。若已加载则跳过。 */
     fun loadTermList() {
         if (termOptions.isNotEmpty()) return
-        CoroutineScope(Dispatchers.IO).launch {
+        appScope.launch {
             try {
                 val list = scheduleRepo.fetchTermList(login)
                 withContext(Dispatchers.Main) {
@@ -185,7 +333,7 @@ class AppState(context: Context) {
         }
         isLoadingTerm = true
         termSwitchError = ""
-        termSwitchJob = CoroutineScope(Dispatchers.IO).launch {
+        termSwitchJob = appScope.launch {
             try {
                 val fresh = scheduleRepo.fetchAndCache(login, targetTermCode)
                 val freshExams = examRepo.fetchAndCache(login, targetTermCode)
@@ -307,6 +455,7 @@ class AppState(context: Context) {
         termName = ""
         termCode = ""
         selectedTermName = ""
+        prefs.selectedTermName = ""
         termOptions = emptyList()
         isLoadingTerm = false
         termSwitchError = ""
@@ -317,17 +466,25 @@ class AppState(context: Context) {
         errorMessage = ""
         exams = emptyList()
         showExamPage = false
+        majorPlan = null
+        academicProgress = null
+        gradesByTerm = emptyMap()
+        notices = emptyList()
+        noticesLoading = false
         emptyClassrooms = emptyList()
         isLoadingEmptyClassrooms = false
         showEmptyClassroomSheet = false
         queryContextText = ""
         emptyClassroomError = ""
         isClassTimeQuery = false
-        CoroutineScope(Dispatchers.IO).launch {
+        appScope.launch {
             try {
                 login.clearAllCookies()
+                edu.bistu.cs4029.ibistu.ydxg.YdxgClient.clearCookie(appContext)
                 scheduleRepo.clearCache()
                 examRepo.clearCache()
+                majorPlanRepo.clearCache()
+                noticesRepo.clearCache()
             } finally {
                 ScheduleWidgetProvider.requestUpdate(appContext)
             }
@@ -378,7 +535,7 @@ class AppState(context: Context) {
         }
         val selectedWeekStart = termWeeks[currentWeek]?.startDate
 
-        emptyClassroomQueryJob = CoroutineScope(Dispatchers.IO).launch {
+        emptyClassroomQueryJob = appScope.launch {
             try {
                 val weekStart = selectedWeekStart
                     ?.substringBefore(' ')

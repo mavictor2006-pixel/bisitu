@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">iBistu</string>
+    <string name="app_name">比斯兔</string>
     <string name="schedule_widget_name">今日课表</string>
     <string name="schedule_widget_description">在桌面查看上下课倒计时、当前课程和未来安排</string>
     <string name="schedule_widget_refresh">刷新桌面课表</string>
@@ -32,7 +32,7 @@
     <string name="class_reminder_lead_time">提前时间</string>
     <string name="class_reminder_minutes">%d 分钟</string>
     <string name="class_reminder_permission_required">需要通知权限</string>
-    <string name="class_reminder_permission_hint">允许 iBistu 发送通知后，课程提醒才会显示。</string>
+    <string name="class_reminder_permission_hint">允许比斯兔发送通知后，课程提醒才会显示。</string>
     <string name="class_reminder_grant_permission">开启通知权限</string>
     <string name="class_reminder_channel_name">上课提醒</string>
     <string name="class_reminder_channel_description">在课程开始前显示时间与教室信息</string>

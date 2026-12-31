@@ -40,7 +40,7 @@ object ScheduleToIcal {
         sb.appendLine("VERSION:$ICS_VERSION")
         sb.appendLine("PRODID:$ICS_PRODID")
         sb.appendLine("CALSCALE:GREGORIAN")
-        sb.appendLine("X-WR-CALNAME:${data.termName}（iBistu）")
+        sb.appendLine("X-WR-CALNAME:${data.termName}（比斯兔）")
         sb.appendLine("X-WR-TIMEZONE:Asia/Shanghai")
 
         for (course in data.courses) {

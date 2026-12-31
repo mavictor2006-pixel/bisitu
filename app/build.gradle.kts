@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -13,11 +13,11 @@ android {
 
     defaultConfig {
         applicationId = "edu.bistu.cs4029.ibistu"
-        minSdk = 34
+        minSdk = 26
         targetSdk = 37
-        // Encode 2.0.0 above older release and development builds; increase for every release.
-        versionCode = 3
-        versionName = "2.0.0"
+        // Renamed to 比斯兔; restart versioning from 1.
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -103,6 +103,9 @@ dependencies {
 
     // OkHttp for network requests
     implementation(libs.okhttp)
+
+    // ZXing QR/barcode encoding for campus payment code
+    implementation(libs.zxing.core)
 
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)

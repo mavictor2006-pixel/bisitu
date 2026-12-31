@@ -374,7 +374,7 @@ class ComposeUiInstrumentedTest {
         }
 
         // 页面标题
-        composeTestRule.onNodeWithText("iBistu 登录").assertIsDisplayed()
+        composeTestRule.onNodeWithText("比斯兔登录").assertIsDisplayed()
         // 登录按钮
         composeTestRule.onNodeWithText("登录").assertIsDisplayed()
     }

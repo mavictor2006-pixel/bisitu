@@ -15,6 +15,7 @@ room = "2.8.4"
 ksp = "2.3.9"
 navigation = "2.9.8"
 mockk = "1.14.11"
+zxing = "3.5.3"
 
 [libraries]
 #noinspection GradleDependency
@@ -52,6 +53,7 @@ mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

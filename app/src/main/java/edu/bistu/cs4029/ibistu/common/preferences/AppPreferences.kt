@@ -90,9 +90,128 @@ class AppPreferences(context: Context) {
         prefs.edit().remove(KEY_CLASS_REMINDER_SCHEDULE_SNAPSHOT).apply()
     }
 
+    /** 学习通未交作业快照 JSON（用户删除后同步更新）。 */
+    var homeworkSnapshot: String?
+        get() = prefs.getString(KEY_HOMEWORK_SNAPSHOT, null)
+        set(value) {
+            if (value != null) {
+                prefs.edit().putString(KEY_HOMEWORK_SNAPSHOT, value).apply()
+            } else {
+                prefs.edit().remove(KEY_HOMEWORK_SNAPSHOT).apply()
+            }
+        }
+
+    /** 学习通 Cookie（分号分隔 name=value），用于跨启动保持登录。 */
+    var chaoxingCookies: String?
+        get() = prefs.getString(KEY_CHAOXING_COOKIES, null)
+        set(value) {
+            if (value != null) {
+                prefs.edit().putString(KEY_CHAOXING_COOKIES, value).apply()
+            } else {
+                prefs.edit().remove(KEY_CHAOXING_COOKIES).apply()
+            }
+        }
+
+    /** 快递单号列表（每行一个单号）。 */
+    var expressNumbers: String
+        get() = prefs.getString(KEY_EXPRESS_NUMBERS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_EXPRESS_NUMBERS, value).apply()
+
+    /** 用户手动隐藏的学习通作业 ID 集合（持久化）。 */
+    var dismissedHomeworkIds: Set<String>
+        get() = prefs.getStringSet(KEY_DISMISSED_HOMEWORK_IDS, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_DISMISSED_HOMEWORK_IDS, value.toSet()).apply()
+
+    /** 一卡通付款码 openid（可填写完整 URL 或纯 openid）。 */
+    var yktOpenId: String
+        get() = prefs.getString(KEY_YKT_OPEN_ID, DEFAULT_YKT_OPEN_ID) ?: DEFAULT_YKT_OPEN_ID
+        set(value) = prefs.edit().putString(KEY_YKT_OPEN_ID, value.trim()).apply()
+
+    /** 数智学工会话 Cookie（由内置网页或手动导入同步）。 */
+    var ydxgCookie: String
+        get() = prefs.getString(KEY_YDXG_COOKIE, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_YDXG_COOKIE, value.trim()).apply()
+
+    /** 应用内更新源地址（支持 GitHub 仓库 URL / Releases API / 自定义 latest.json）。 */
+    var updateFeedUrl: String
+        get() = prefs.getString(KEY_UPDATE_FEED_URL, DEFAULT_UPDATE_FEED_URL) ?: DEFAULT_UPDATE_FEED_URL
+        set(value) = prefs.edit().putString(KEY_UPDATE_FEED_URL, value.trim()).apply()
+
+    /** 下载 GitHub Release APK 时是否优先使用国内加速镜像（失败自动回退直连）。 */
+    var updateUseChinaMirror: Boolean
+        get() = prefs.getBoolean(KEY_UPDATE_USE_CHINA_MIRROR, true)
+        set(value) = prefs.edit().putBoolean(KEY_UPDATE_USE_CHINA_MIRROR, value).apply()
+
+    /** 自定义校园 DDL 倒计时 JSON 列表。 */
+    var customCountdowns: String
+        get() = prefs.getString(KEY_CUSTOM_COUNTDOWNS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_CUSTOM_COUNTDOWNS, value).apply()
+
+    /** 自习室学习记录 JSON 列表。 */
+    var studySessionsJson: String
+        get() = prefs.getString(KEY_STUDY_SESSIONS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_STUDY_SESSIONS, value).apply()
+
+    /** 自律习惯打卡 JSON 列表。 */
+    var habitsJson: String
+        get() = prefs.getString(KEY_HABITS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_HABITS, value).apply()
+
+    /** 校园账本明细 JSON 列表。 */
+    var ledgerEntriesJson: String
+        get() = prefs.getString(KEY_LEDGER_ENTRIES, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LEDGER_ENTRIES, value).apply()
+
+    /** 每月生活费预算（元）。 */
+    var monthlyBudgetYuan: Float
+        get() = prefs.getFloat(KEY_MONTHLY_BUDGET, 1500f)
+        set(value) = prefs.edit().putFloat(KEY_MONTHLY_BUDGET, value.coerceAtLeast(0f)).apply()
+
+    /** 自定义自习室课程/学科列表 JSON。 */
+    var studySubjectsJson: String
+        get() = prefs.getString(KEY_STUDY_SUBJECTS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_STUDY_SUBJECTS, value).apply()
+
+    /** 自定义自习室专注时长快捷预设列表 JSON（分钟）。 */
+    var studyPresetsJson: String
+        get() = prefs.getString(KEY_STUDY_PRESETS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_STUDY_PRESETS, value).apply()
+
+    /** 自定义账本支出分类 JSON。 */
+    var expenseCategoriesJson: String
+        get() = prefs.getString(KEY_EXPENSE_CATEGORIES, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_EXPENSE_CATEGORIES, value).apply()
+
+    /** 自定义账本收入分类 JSON。 */
+    var incomeCategoriesJson: String
+        get() = prefs.getString(KEY_INCOME_CATEGORIES, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_INCOME_CATEGORIES, value).apply()
+
     companion object {
         const val DEFAULT_CLASS_REMINDER_LEAD_MINUTES = 15
+        const val DEFAULT_YKT_OPEN_ID = ""
+        /**
+         * 预置全校通用更新源：指向你的 GitHub 仓库 Releases，同学点「检查更新」即可直连你的最新版。
+         */
+        const val DEFAULT_UPDATE_FEED_URL = "https://github.com/mavictor2006-pixel/bisitu"
         private const val PREFS_NAME = "ibistu_prefs"
+        private const val KEY_HOMEWORK_SNAPSHOT = "homework_snapshot"
+        private const val KEY_DISMISSED_HOMEWORK_IDS = "dismissed_homework_ids"
+        private const val KEY_CHAOXING_COOKIES = "chaoxing_cookies"
+        private const val KEY_EXPRESS_NUMBERS = "express_numbers"
+        private const val KEY_YKT_OPEN_ID = "ykt_open_id"
+        private const val KEY_YDXG_COOKIE = "ydxg_cookie"
+        private const val KEY_UPDATE_FEED_URL = "update_feed_url"
+        private const val KEY_UPDATE_USE_CHINA_MIRROR = "update_use_china_mirror"
+        private const val KEY_CUSTOM_COUNTDOWNS = "custom_countdowns"
+        private const val KEY_STUDY_SESSIONS = "study_sessions_json"
+        private const val KEY_HABITS = "habits_json"
+        private const val KEY_LEDGER_ENTRIES = "ledger_entries_json"
+        private const val KEY_MONTHLY_BUDGET = "monthly_budget_yuan"
+        private const val KEY_STUDY_SUBJECTS = "study_subjects_json"
+        private const val KEY_STUDY_PRESETS = "study_presets_json"
+        private const val KEY_EXPENSE_CATEGORIES = "expense_categories_json"
+        private const val KEY_INCOME_CATEGORIES = "income_categories_json"
         private const val KEY_AUTO_MUTE = "auto_mute_enabled"
         private const val KEY_CLASS_REMINDER_ENABLED = "class_reminder_enabled"
         private const val KEY_CLASS_REMINDER_LEAD_MINUTES = "class_reminder_lead_minutes"

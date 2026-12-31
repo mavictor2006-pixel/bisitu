@@ -21,3 +21,13 @@ reasonix.toml
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 app/keystore.jks
+*.jks
+*.keystore
+*.log
+signing.env
+ios/build/
+ios/DerivedData/
+ios/*.xcarchive
+ios/*.ipa
+ios/BiSiTu.xcodeproj/
+ios/Info.plist
