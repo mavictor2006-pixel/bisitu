@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -26,6 +29,10 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +72,7 @@ import edu.bistu.cs4029.ibistu.text.SplashScreen
 import edu.bistu.cs4029.ibistu.today.TodayCampusPage
 import edu.bistu.cs4029.ibistu.toolbox.ToolboxPage
 import edu.bistu.cs4029.ibistu.update.UpdatePage
+import edu.bistu.cs4029.ibistu.update.UpdateRepository
 import edu.bistu.cs4029.ibistu.ydxg.YdxgPage
 import edu.bistu.cs4029.ibistu.ykt.YktPayPage
 import kotlinx.coroutines.Dispatchers
@@ -81,10 +89,11 @@ fun IBistuRoot() {
     var showSplash by rememberSaveable { mutableStateOf(state.showSplashGreeting) }
 
     LaunchedEffect(state) {
-        // 后台恢复会话，不阻塞界面打开（网络慢/断时 App 也能秒开）
+        // 后台恢复会话与静默检查更新，不阻塞界面打开（网络慢/断时 App 也能秒开）
         state.restoreChaoxingSession()
         state.isRestoring = false
         state.appScope.launch { restoreSession(state) }
+        state.checkForUpdateSilently()
         if (!state.showSplashGreeting) contentVisible = true
     }
 
@@ -152,10 +161,17 @@ fun IBistuApp(state: AppState) {
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             AppDestination.entries.filter { it.showInNavigation }.forEach { dest ->
+                val showDot = dest == AppDestination.SETTINGS && state.availableUpdate != null
                 item(
                     icon = {
-                        dest.icon?.let { Icon(imageVector = it, contentDescription = dest.label) }
-                            ?: Icon(painter = painterResource(dest.iconRes!!), contentDescription = dest.label)
+                        BadgedBox(
+                            badge = {
+                                if (showDot) Badge()
+                            }
+                        ) {
+                            dest.icon?.let { Icon(imageVector = it, contentDescription = dest.label) }
+                                ?: Icon(painter = painterResource(dest.iconRes!!), contentDescription = dest.label)
+                        }
                     },
                     label = { Text(dest.label) },
                     selected = dest == currentDestination,
@@ -247,6 +263,7 @@ fun IBistuApp(state: AppState) {
                 }
             )
             AppDestination.UPDATE -> UpdatePage(
+                initialRelease = state.availableUpdate,
                 onBack = {
                     currentDestination = previousDestination.takeIf { it != AppDestination.UPDATE } ?: AppDestination.SETTINGS
                 }
@@ -279,6 +296,87 @@ fun IBistuApp(state: AppState) {
             }
         }
     }
+
+    val pendingUpdate = state.availableUpdate
+    if (state.showUpdatePrompt && pendingUpdate != null) {
+        AlertDialog(
+            onDismissRequest = { state.dismissUpdateReminder(ignoreVersion = false) },
+            title = { Text("发现新版本 v${pendingUpdate.versionName}") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 260.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    val meta = buildList {
+                        if (pendingUpdate.publishedAt.isNotBlank()) add("发布日期：${pendingUpdate.publishedAt}")
+                        if (pendingUpdate.fileSizeBytes > 0L) add("大小：${UpdateRepository.formatFileSize(pendingUpdate.fileSizeBytes)}")
+                    }.joinToString(" · ")
+                    if (meta.isNotBlank()) {
+                        Text(
+                            meta,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    Text(
+                        pendingUpdate.changelog.ifBlank { "包含体验优化与问题修复，建议升级到最新版本。" },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "同包名覆盖安装，会自动保留账号与本地数据。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    state.showUpdatePrompt = false
+                    navigateTo(AppDestination.UPDATE)
+                }) { Text("立即更新") }
+            },
+            dismissButton = {
+                Column {
+                    TextButton(onClick = { state.dismissUpdateReminder(ignoreVersion = false) }) {
+                        Text("稍后")
+                    }
+                    TextButton(onClick = { state.dismissUpdateReminder(ignoreVersion = true) }) {
+                        Text("忽略此版本")
+                    }
+                }
+            }
+        )
+    }
+}
+
+private suspend fun trySilentRelogin(state: AppState): Boolean {
+    val creds = state.loadSavedCredentials() ?: return false
+    Log.i(TAG, "═══ SILENT RELOGIN: studentId=${creds.studentId} ═══")
+    return try {
+        val result = state.login.fullLogin(creds.studentId, creds.password)
+        if (result.isSuccess) {
+            withContext(Dispatchers.Main) {
+                state.studentId = creds.studentId
+                state.loginResult = result
+                state.isLoggedIn = true
+            }
+            Log.i(TAG, "✅ 自动无感续登成功")
+            true
+        } else {
+            // 仅当服务端明确拒绝登录（如改密码）时清除保存密码，避免反复尝试锁号
+            if (result.message.isNotBlank()) {
+                Log.w(TAG, "⚠️ 自动续登被服务端拒绝（code=${result.code}），已清除本地凭据")
+                state.clearSavedCredentials()
+            }
+            false
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "⚠️ 自动续登网络异常，保留缓存离线模式: ${e.message}")
+        false
+    }
 }
 
 private suspend fun restoreSession(state: AppState) {
@@ -286,39 +384,49 @@ private suspend fun restoreSession(state: AppState) {
         // 1. 先加载全部本地缓存，确保断网/冷启动立即可看
         state.loadAllCaches()
 
-        // 2. 恢复 Cookie
+        // 2. 恢复 Cookie；缺失时尝试使用本机加密凭据自动无感续登
         state.login.restoreCookies()
         val allCookies = state.login.getAllCookies()
+        var reloginDone = false
         if (allCookies.isEmpty()) {
-            Log.i(TAG, "═══ RESTORE: no cookies ═══")
-            withContext(Dispatchers.Main) {
-                state.isLoggedIn = false
-                state.isRestoring = false
+            Log.i(TAG, "═══ RESTORE: no cookies, attempting silent relogin ═══")
+            reloginDone = trySilentRelogin(state)
+            if (!reloginDone) {
+                val hasCachedData = state.courses.isNotEmpty()
+                withContext(Dispatchers.Main) {
+                    state.isLoggedIn = hasCachedData
+                    state.isRestoring = false
+                }
+                return
             }
-            return
         }
 
         // 3. 校验 TGC；网络异常时保留 Cookie 并进入离线缓存模式
-        val verifyResult = runCatching { state.login.verifySession() }
-        if (verifyResult.isFailure) {
-            Log.w(TAG, "⚠️ 网络异常，跳过 TGC 校验并保留本地登录态: ${verifyResult.exceptionOrNull()?.message}")
-            withContext(Dispatchers.Main) {
-                state.isLoggedIn = true
-                state.isRestoring = false
+        if (!reloginDone) {
+            val verifyResult = runCatching { state.login.verifySession() }
+            if (verifyResult.isFailure) {
+                Log.w(TAG, "⚠️ 网络异常，跳过 TGC 校验并保留本地登录态: ${verifyResult.exceptionOrNull()?.message}")
+                withContext(Dispatchers.Main) {
+                    state.isLoggedIn = true
+                    state.isRestoring = false
+                }
+                return
             }
-            return
-        }
 
-        val tgcValid = verifyResult.getOrDefault(false)
-        Log.i(TAG, "═══ RESTORE: cookies=${allCookies.size} tgcValid=$tgcValid ═══")
-        if (!tgcValid) {
-            state.login.clearAllCookies()
-            withContext(Dispatchers.Main) {
-                state.isLoggedIn = false
-                state.isRestoring = false
+            val tgcValid = verifyResult.getOrDefault(false)
+            Log.i(TAG, "═══ RESTORE: cookies=${allCookies.size} tgcValid=$tgcValid ═══")
+            if (!tgcValid) {
+                state.login.clearAllCookies()
+                reloginDone = trySilentRelogin(state)
+                if (!reloginDone) {
+                    withContext(Dispatchers.Main) {
+                        state.isLoggedIn = false
+                        state.isRestoring = false
+                    }
+                    Log.w(TAG, "⚠️ TGC 已失效且自动续登未成功")
+                    return
+                }
             }
-            Log.w(TAG, "⚠️ TGC 已失效，已清除 cookie")
-            return
         }
 
         withContext(Dispatchers.Main) {

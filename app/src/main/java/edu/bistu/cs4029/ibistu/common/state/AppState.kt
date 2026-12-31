@@ -6,11 +6,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.pm.PackageInfoCompat
 import edu.bistu.cs4029.ibistu.chaoxing.ChaoxingHomework
 import edu.bistu.cs4029.ibistu.common.preferences.AppPreferences
 import edu.bistu.cs4029.ibistu.grades.GradesResult
 import edu.bistu.cs4029.ibistu.login.BistuLogin
+import edu.bistu.cs4029.ibistu.login.CredentialStore
 import edu.bistu.cs4029.ibistu.login.LoginResult
+import edu.bistu.cs4029.ibistu.login.SavedCredentials
+import edu.bistu.cs4029.ibistu.update.AppReleaseInfo
+import edu.bistu.cs4029.ibistu.update.UpdateRepository
 import edu.bistu.cs4029.ibistu.schedule.AcademicProgress
 import edu.bistu.cs4029.ibistu.schedule.Course
 import edu.bistu.cs4029.ibistu.schedule.EmptyClassroom
@@ -69,6 +74,74 @@ class AppState(context: Context) {
     val majorPlanRepo by lazy { CachedMajorPlanRepository(AppDatabase.getInstance(appContext).majorPlanDao) }
     val noticesRepo by lazy { CachedNoticeRepository(AppDatabase.getInstance(appContext).noticeDao) }
 
+    fun setAutoRelogin(enabled: Boolean) {
+        autoReloginEnabled = enabled
+        prefs.autoReloginEnabled = enabled
+        if (!enabled) {
+            CredentialStore.clear(appContext)
+        }
+    }
+
+    fun saveCredentialsIfEnabled(id: String, pwd: String) {
+        val cleanId = id.trim()
+        if (cleanId.isNotBlank()) {
+            studentId = cleanId
+        }
+        if (autoReloginEnabled && cleanId.isNotBlank() && pwd.isNotEmpty()) {
+            CredentialStore.save(appContext, cleanId, pwd)
+        }
+    }
+
+    fun loadSavedCredentials(): SavedCredentials? {
+        if (!autoReloginEnabled) return null
+        return CredentialStore.load(appContext)
+    }
+
+    fun clearSavedCredentials() {
+        CredentialStore.clear(appContext)
+    }
+
+    fun checkForUpdateSilently(force: Boolean = false) {
+        appScope.launch {
+            val now = System.currentTimeMillis()
+            if (!force && now - prefs.lastUpdateCheckMs < 4L * 60L * 60L * 1000L && availableUpdate == null) {
+                return@launch
+            }
+            val feedUrl = prefs.updateFeedUrl
+            if (feedUrl.isBlank()) return@launch
+            val (currentCode, currentName) = runCatching {
+                val info = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+                PackageInfoCompat.getLongVersionCode(info) to (info.versionName ?: "1.1.2")
+            }.getOrDefault(4L to "1.1.2")
+            val result = UpdateRepository.checkLatestRelease(feedUrl)
+            val remote = result.getOrNull() ?: return@launch
+            prefs.lastUpdateCheckMs = now
+            val isNewer = UpdateRepository.isNewerVersion(currentCode, currentName, remote)
+            val shouldPrompt = UpdateRepository.shouldPromptUpdate(
+                currentCode = currentCode,
+                currentName = currentName,
+                remote = remote,
+                dismissedVersion = prefs.dismissedUpdateVersion,
+                force = force
+            )
+            withContext(Dispatchers.Main) {
+                availableUpdate = if (isNewer) remote else null
+                if (shouldPrompt) {
+                    showUpdatePrompt = true
+                }
+            }
+        }
+    }
+
+    fun dismissUpdateReminder(ignoreVersion: Boolean) {
+        showUpdatePrompt = false
+        if (ignoreVersion) {
+            availableUpdate?.versionName?.let { ver ->
+                prefs.dismissedUpdateVersion = ver
+            }
+        }
+    }
+
     /** 恢复学习通登录态（启动时调用一次）。 */
     var chaoxingRestored = false
     fun restoreChaoxingSession() {
@@ -77,8 +150,11 @@ class AppState(context: Context) {
         edu.bistu.cs4029.ibistu.chaoxing.ChaoxingClient.restoreCookies(appContext)
     }
 
-    var studentId by mutableStateOf("")
+    var studentId by mutableStateOf(prefs.savedStudentId)
     var password by mutableStateOf("")
+    var autoReloginEnabled by mutableStateOf(prefs.autoReloginEnabled)
+    var availableUpdate by mutableStateOf<AppReleaseInfo?>(null)
+    var showUpdatePrompt by mutableStateOf(false)
     var isLoggingIn by mutableStateOf(false)
     var loginResult by mutableStateOf<LoginResult?>(null)
     var isLoggedIn by mutableStateOf(false)
@@ -463,6 +539,7 @@ class AppState(context: Context) {
         weekRange = 1..20
         studentId = ""
         password = ""
+        clearSavedCredentials()
         errorMessage = ""
         exams = emptyList()
         showExamPage = false

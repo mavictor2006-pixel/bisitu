@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
@@ -133,7 +134,14 @@ private fun LoggedInContent(state: AppState, scope: CoroutineScope) {
                 )
             }
             Text(
-                "欢迎回来，今天也要好好上课",
+                buildString {
+                    if (state.studentId.isNotBlank()) {
+                        append("学号：${state.studentId}")
+                        append(if (state.autoReloginEnabled) " · 已开启更新自动保活" else "")
+                    } else {
+                        append("欢迎回来，今天也要好好上课")
+                    }
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
             )
@@ -310,7 +318,25 @@ private fun LoginForm(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier.fillMaxWidth()
     )
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(8.dp))
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { state.setAutoRelogin(!state.autoReloginEnabled) },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = state.autoReloginEnabled,
+            onCheckedChange = { state.setAutoRelogin(it) }
+        )
+        Text(
+            "记住账号，更新或会话过期后自动续登（本机加密存储）",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    Spacer(Modifier.height(10.dp))
 
     Button(
         onClick = { login(state, scope) },
@@ -345,12 +371,15 @@ private fun login(state: AppState, scope: CoroutineScope) {
 
     state.isLoggingIn = true
     state.errorMessage = ""
+    val enteredId = state.studentId.trim()
+    val enteredPassword = state.password
     scope.launch {
         try {
-            val result = state.login.fullLogin(state.studentId, state.password)
+            val result = state.login.fullLogin(enteredId, enteredPassword)
             state.loginResult = result
             state.isLoggedIn = result.isSuccess
             if (result.isSuccess) {
+                state.saveCredentialsIfEnabled(enteredId, enteredPassword)
                 state.password = ""
                 val schedule = state.scheduleRepo.fetchAndCache(state.login)
                 state.applySchedule(schedule)

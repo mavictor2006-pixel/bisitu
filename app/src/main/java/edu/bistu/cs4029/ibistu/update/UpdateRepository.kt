@@ -184,6 +184,21 @@ object UpdateRepository {
         return compareSemVer(remote.versionName, currentName) > 0
     }
 
+    /** 判断是否应当弹出更新提醒对话框（跳过当前已是最新或用户已忽略的版本，除非 force=true）。 */
+    internal fun shouldPromptUpdate(
+        currentCode: Long,
+        currentName: String,
+        remote: AppReleaseInfo,
+        dismissedVersion: String,
+        force: Boolean = false
+    ): Boolean {
+        if (!isNewerVersion(currentCode, currentName, remote)) return false
+        if (force) return true
+        val dismissed = extractVersionName(dismissedVersion)
+        val remoteVer = extractVersionName(remote.versionName)
+        return dismissed.isBlank() || !dismissed.equals(remoteVer, ignoreCase = true)
+    }
+
     internal fun compareSemVer(a: String, b: String): Int {
         fun parts(v: String): List<Int> = extractVersionName(v)
             .substringBefore('-')

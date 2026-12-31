@@ -65,7 +65,7 @@ struct SettingsView: View {
                     if !updateError.isEmpty {
                         Text(updateError).font(.caption).foregroundColor(.red)
                     }
-                    if let info = releaseInfo {
+                    if let info = releaseInfo ?? store.availableUpdate {
                         let currentShort = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
                         let isNewer = WeekUtils.compareSemVer(info.versionName, currentShort) > 0
                         VStack(alignment: .leading, spacing: 6) {
@@ -112,7 +112,14 @@ struct SettingsView: View {
         checkingUpdate = true
         updateError = ""
         do {
-            releaseInfo = try await UpdateService.checkLatestRelease()
+            let info = try await UpdateService.checkLatestRelease()
+            releaseInfo = info
+            let currentShort = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2"
+            let currentBuild = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "4") ?? 4
+            let isNewer = info.versionCode > 0
+                ? info.versionCode > currentBuild
+                : WeekUtils.compareSemVer(info.versionName, currentShort) > 0
+            store.availableUpdate = isNewer ? info : nil
         } catch {
             updateError = error.localizedDescription
         }

@@ -406,7 +406,7 @@ fun SettingsPage(
                         Text("快递查询")
                     }
                     Button(onClick = onOpenUpdate, modifier = Modifier.weight(1f)) {
-                        Text("检查更新")
+                        Text(state.availableUpdate?.let { "更新 v${it.versionName}" } ?: "检查更新")
                     }
                 }
             }
@@ -451,7 +451,7 @@ fun SettingsPage(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(onClick = onOpenUpdate, modifier = Modifier.weight(1f)) {
-                        Text("检查更新")
+                        Text(state.availableUpdate?.let { "更新 v${it.versionName}" } ?: "检查更新")
                     }
                     OutlinedButton(
                         onClick = {
@@ -466,11 +466,12 @@ fun SettingsPage(
                 }
             }
         }
+        val updateHint = state.availableUpdate?.let { "发现新版 v${it.versionName}" } ?: "点击检查更新"
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "$versionLabel · 点击检查更新",
+            text = "$versionLabel · $updateHint",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (state.availableUpdate != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()

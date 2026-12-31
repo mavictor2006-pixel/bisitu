@@ -62,6 +62,7 @@ import java.io.File
 @Composable
 fun UpdatePage(
     onBack: () -> Unit,
+    initialRelease: AppReleaseInfo? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -80,8 +81,8 @@ fun UpdatePage(
     var feedUrl by remember { mutableStateOf(prefs.updateFeedUrl) }
     var useMirror by remember { mutableStateOf(prefs.updateUseChinaMirror) }
     var checking by remember { mutableStateOf(false) }
-    var hasChecked by remember { mutableStateOf(false) }
-    var releaseInfo by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var hasChecked by remember(initialRelease) { mutableStateOf(initialRelease != null) }
+    var releaseInfo by remember(initialRelease) { mutableStateOf(initialRelease) }
     var errorMsg by remember { mutableStateOf("") }
     var downloading by remember { mutableStateOf(false) }
     var downloadedBytes by remember { mutableLongStateOf(0L) }

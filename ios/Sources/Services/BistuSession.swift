@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import SwiftUI
 import WebKit
 
@@ -6,6 +7,8 @@ final class BistuSession {
     static let shared = BistuSession()
 
     private let cookieDefaultsKey = "bisitu.persisted.cookies.v1"
+    private let keychainService = "edu.bistu.bisitu.session"
+    private let keychainAccount = "cookies_v1"
     private let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 
     private let urlSession: URLSession = {
@@ -44,16 +47,21 @@ final class BistuSession {
         }
         if let data = try? NSKeyedArchiver.archivedData(withRootObject: props, requiringSecureCoding: true) {
             UserDefaults.standard.set(data, forKey: cookieDefaultsKey)
+            saveToKeychain(data)
         }
     }
 
     func restoreCookies() {
-        guard let data = UserDefaults.standard.data(forKey: cookieDefaultsKey),
+        let rawData = UserDefaults.standard.data(forKey: cookieDefaultsKey) ?? loadFromKeychain()
+        guard let data = rawData,
               let arr = try? NSKeyedUnarchiver.unarchivedObject(
                 ofClasses: [NSArray.self, NSDictionary.self, NSString.self, NSNumber.self, NSDate.self],
                 from: data
               ) as? [[String: Any]] else {
             return
+        }
+        if UserDefaults.standard.data(forKey: cookieDefaultsKey) == nil {
+            UserDefaults.standard.set(data, forKey: cookieDefaultsKey)
         }
         for raw in arr {
             var props: [HTTPCookiePropertyKey: Any] = [:]
@@ -64,6 +72,41 @@ final class BistuSession {
                 HTTPCookieStorage.shared.setCookie(cookie)
             }
         }
+    }
+
+    private func saveToKeychain(_ data: Data) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount
+        ]
+        SecItemDelete(query as CFDictionary)
+        var attrs = query
+        attrs[kSecValueData as String] = data
+        attrs[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(attrs as CFDictionary, nil)
+    }
+
+    private func loadFromKeychain() -> Data? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        return status == errSecSuccess ? (result as? Data) : nil
+    }
+
+    private func deleteFromKeychain() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount
+        ]
+        SecItemDelete(query as CFDictionary)
     }
 
     func syncFromWKCookieStore(completion: @escaping () -> Void) {
@@ -80,6 +123,7 @@ final class BistuSession {
 
     func clearSession(completion: (() -> Void)? = nil) {
         UserDefaults.standard.removeObject(forKey: cookieDefaultsKey)
+        deleteFromKeychain()
         for cookie in HTTPCookieStorage.shared.cookies ?? [] {
             HTTPCookieStorage.shared.deleteCookie(cookie)
         }

@@ -8,6 +8,8 @@ final class AppStore: ObservableObject {
     @Published var isRefreshing: Bool = false
     @Published var statusMessage: String = ""
     @Published var errorMessage: String = ""
+    @Published var availableUpdate: AppReleaseInfo?
+    @Published var showUpdateAlert: Bool = false
 
     @Published var schedule: ScheduleData?
     @Published var termOptions: [TermOption] = []
@@ -43,6 +45,8 @@ final class AppStore: ObservableObject {
         static let expenseCats = "bisitu.tb.expenseCats"
         static let incomeCats = "bisitu.tb.incomeCats"
         static let budget = "bisitu.tb.budget"
+        static let dismissedUpdate = "bisitu.pref.dismissedUpdateVersion"
+        static let lastUpdateCheck = "bisitu.pref.lastUpdateCheckMs"
     }
 
     init() {
@@ -95,6 +99,37 @@ final class AppStore: ObservableObject {
             statusMessage = ""
         }
         isRefreshing = false
+    }
+
+    func checkForUpdateSilently(force: Bool = false) async {
+        let nowMs = Date().timeIntervalSince1970 * 1000.0
+        let lastMs = UserDefaults.standard.double(forKey: Keys.lastUpdateCheck)
+        if !force && (nowMs - lastMs) < (4.0 * 60.0 * 60.0 * 1000.0) && availableUpdate == nil {
+            return
+        }
+        let currentShort = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2"
+        let currentBuild = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "4") ?? 4
+        guard let remote = try? await UpdateService.checkLatestRelease() else { return }
+        UserDefaults.standard.set(nowMs, forKey: Keys.lastUpdateCheck)
+        let isNewer = remote.versionCode > 0
+            ? remote.versionCode > currentBuild
+            : WeekUtils.compareSemVer(remote.versionName, currentShort) > 0
+        if isNewer {
+            availableUpdate = remote
+            let dismissed = UserDefaults.standard.string(forKey: Keys.dismissedUpdate) ?? ""
+            if force || dismissed.caseInsensitiveCompare(remote.versionName) != .orderedSame {
+                showUpdateAlert = true
+            }
+        } else {
+            availableUpdate = nil
+        }
+    }
+
+    func dismissUpdate(ignoreVersion: Bool) {
+        showUpdateAlert = false
+        if ignoreVersion, let ver = availableUpdate?.versionName {
+            UserDefaults.standard.set(ver, forKey: Keys.dismissedUpdate)
+        }
     }
 
     func logout() {

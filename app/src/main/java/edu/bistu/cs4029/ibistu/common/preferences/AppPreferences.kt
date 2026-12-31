@@ -142,6 +142,31 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_UPDATE_USE_CHINA_MIRROR, true)
         set(value) = prefs.edit().putBoolean(KEY_UPDATE_USE_CHINA_MIRROR, value).apply()
 
+    /** 用户忽略提醒的版本号（空字符串表示未忽略）。 */
+    var dismissedUpdateVersion: String
+        get() = prefs.getString(KEY_DISMISSED_UPDATE_VERSION, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_DISMISSED_UPDATE_VERSION, value.trim()).apply()
+
+    /** 上次自动静默检查更新的时间戳（毫秒）。 */
+    var lastUpdateCheckMs: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK_MS, value).apply()
+
+    /** 本机保存的教务学号（仅用于账号展示与自动续登）。 */
+    var savedStudentId: String
+        get() = prefs.getString(KEY_SAVED_STUDENT_ID, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SAVED_STUDENT_ID, value.trim()).apply()
+
+    /** Android Keystore AES-256-GCM 加密后的教务密码（格式 ivBase64:cipherBase64）。 */
+    var savedEncryptedPassword: String
+        get() = prefs.getString(KEY_SAVED_ENCRYPTED_PASSWORD, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_SAVED_ENCRYPTED_PASSWORD, value).apply()
+
+    /** 是否开启“更新/会话过期自动无感续登”，默认开启。 */
+    var autoReloginEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_RELOGIN_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_RELOGIN_ENABLED, value).apply()
+
     /** 自定义校园 DDL 倒计时 JSON 列表。 */
     var customCountdowns: String
         get() = prefs.getString(KEY_CUSTOM_COUNTDOWNS, "") ?: ""
@@ -203,6 +228,11 @@ class AppPreferences(context: Context) {
         private const val KEY_YDXG_COOKIE = "ydxg_cookie"
         private const val KEY_UPDATE_FEED_URL = "update_feed_url"
         private const val KEY_UPDATE_USE_CHINA_MIRROR = "update_use_china_mirror"
+        private const val KEY_DISMISSED_UPDATE_VERSION = "dismissed_update_version"
+        private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
+        private const val KEY_SAVED_STUDENT_ID = "saved_student_id"
+        private const val KEY_SAVED_ENCRYPTED_PASSWORD = "saved_encrypted_password"
+        private const val KEY_AUTO_RELOGIN_ENABLED = "auto_relogin_enabled"
         private const val KEY_CUSTOM_COUNTDOWNS = "custom_countdowns"
         private const val KEY_STUDY_SESSIONS = "study_sessions_json"
         private const val KEY_HABITS = "habits_json"

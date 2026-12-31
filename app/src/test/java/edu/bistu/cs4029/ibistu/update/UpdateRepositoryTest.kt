@@ -81,4 +81,15 @@ class UpdateRepositoryTest {
         val cdnUrl = "https://cdn.example.com/app.apk"
         assertEquals(cdnUrl, UpdateRepository.wrapMirrorUrl(cdnUrl, true))
     }
+
+    @Test
+    fun shouldPromptUpdate_respectsCurrentAndDismissedVersions() {
+        val newer = AppReleaseInfo(versionCode = 4L, versionName = "1.1.2", apkUrl = "https://x.com/a.apk")
+        assertTrue(UpdateRepository.shouldPromptUpdate(3L, "1.1.1", newer, ""))
+        assertFalse(UpdateRepository.shouldPromptUpdate(4L, "1.1.2", newer, ""))
+        assertFalse(UpdateRepository.shouldPromptUpdate(3L, "1.1.1", newer, "1.1.2"))
+        assertFalse(UpdateRepository.shouldPromptUpdate(3L, "1.1.1", newer, "v1.1.2"))
+        assertTrue(UpdateRepository.shouldPromptUpdate(3L, "1.1.1", newer, "1.1.2", force = true))
+        assertTrue(UpdateRepository.shouldPromptUpdate(3L, "1.1.1", newer, "1.1.1"))
+    }
 }
