@@ -19,7 +19,7 @@ import org.xmlpull.v1.XmlPullParser
 class SplashProvider : ContentProvider() {
 
     companion object {
-        const val AUTHORITY = "edu.bistu.cs4029.ibistu.text"
+        const val AUTHORITY = "edu.bistu.bisitu.text"
         const val PATH_SPLASH_ITEMS = "splash_items"
         const val PATH_SPLASH_ITEM_ID = "splash_items/#"
 

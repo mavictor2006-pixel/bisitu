@@ -12,12 +12,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "edu.bistu.cs4029.ibistu"
+        applicationId = "edu.bistu.bisitu"
         minSdk = 26
         targetSdk = 37
         // Renamed to 比斯兔; restart versioning from 1.
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -32,6 +32,9 @@ android {
                 storePassword = System.getenv("SIGNING_STORE_PASSWORD")
                 keyAlias = System.getenv("SIGNING_KEY_ALIAS")
                 keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
