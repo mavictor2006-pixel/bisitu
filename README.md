@@ -1,6 +1,6 @@
 <div align="center">
 
-# 比斯兔 · BiSiTu
+# 比斯兔 · Bistu
 
 **北京信息科技大学（BISTU）跨平台校园助手 — Android & iOS 原生双端**
 
@@ -20,8 +20,8 @@
 
 | 平台 | 安装包 | 系统要求 | 安装与更新说明 |
 | :--- | :--- | :--- | :--- |
-| **Android** | `BiSiTu-Android-v*.apk` | Android 8.0+ | 直接安装（独立包名 `edu.bistu.bisitu`，不与旧版 `iBistu` 冲突）。App 内置 **启动静默更新提醒 + 国内加速镜像下载**，后续覆盖升级自动保留账号与数据。 |
-| **iOS** | `BiSiTu-iOS-v*.ipa` | iOS 16+ | 未签名包，支持 **AltStore / SideStore / Sideloadly / TrollStore** 侧载安装；登录态同步写入系统钥匙串 Keychain，重签后可保留会话。 |
+| **Android** | `Bistu-Android-v*.apk` | Android 8.0+ | 直接安装（独立包名 `edu.bistu.bisitu`，不与旧版 `iBistu` 冲突）。App 内置 **启动静默更新提醒 + 国内加速镜像下载**，后续覆盖升级自动保留账号与数据。 |
+| **iOS** | `Bistu-iOS-v*.ipa` | iOS 16+ | 未签名包，支持 **AltStore / SideStore / Sideloadly / TrollStore** 侧载安装；登录态同步写入系统钥匙串 Keychain，重签后可保留会话。 |
 
 > **国内下载提示**：Android 应用内更新默认开启加速镜像（失败自动回退直连）；网页手动下载若较慢，可复制 Release 链接配合常用加速节点下载。
 
@@ -87,7 +87,7 @@ bisitu/
 cd ios
 brew install xcodegen
 xcodegen generate
-open BiSiTu.xcodeproj
+open Bistu.xcodeproj
 ```
 
 ## 致谢

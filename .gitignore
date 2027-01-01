@@ -29,5 +29,5 @@ ios/build/
 ios/DerivedData/
 ios/*.xcarchive
 ios/*.ipa
-ios/BiSiTu.xcodeproj/
+ios/Bistu.xcodeproj/
 ios/Info.plist

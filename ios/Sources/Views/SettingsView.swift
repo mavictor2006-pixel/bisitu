@@ -20,12 +20,12 @@ struct SettingsView: View {
             Form {
                 Section(header: Text("北信科账号")) {
                     HStack(spacing: 12) {
-                        BiSiTuLogoView(size: 44)
+                        BistuLogoView(size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("比斯兔 · iOS 版").font(.headline)
                             Text(store.isLoggedIn ? "已通过统一身份认证登录" : "尚未登录教务系统")
                                 .font(.caption)
-                                .foregroundColor(store.isLoggedIn ? BiSiTuColors.teal : .secondary)
+                                .foregroundColor(store.isLoggedIn ? BistuColors.teal : .secondary)
                         }
                     }
                     Button(store.isLoggedIn ? "重新登录 / 切换账号" : "统一身份认证登录") {
@@ -71,7 +71,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(isNewer ? "发现新版本 v\(info.versionName)" : "当前已是最新版本 (v\(info.versionName))")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundColor(isNewer ? BiSiTuColors.apricot : BiSiTuColors.teal)
+                                .foregroundColor(isNewer ? BistuColors.apricot : BistuColors.teal)
                             if !info.changelog.isEmpty {
                                 Text(info.changelog).font(.caption).foregroundColor(.secondary).lineLimit(6)
                             }

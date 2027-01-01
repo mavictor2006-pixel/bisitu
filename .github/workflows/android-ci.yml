@@ -74,8 +74,8 @@ jobs:
         run: |
           xcodegen generate
           xcodebuild \
-            -project BiSiTu.xcodeproj \
-            -scheme BiSiTu \
+            -project Bistu.xcodeproj \
+            -scheme Bistu \
             -configuration Debug \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \

@@ -1,4 +1,4 @@
-name: BiSiTu
+name: Bistu
 options:
   bundleIdPrefix: edu.bistu
   deploymentTarget:
@@ -14,7 +14,7 @@ settings:
     ENABLE_BITCODE: "NO"
     DEVELOPMENT_LANGUAGE: zh-Hans
 targets:
-  BiSiTu:
+  Bistu:
     type: application
     platform: iOS
     deploymentTarget: "16.0"
@@ -24,7 +24,7 @@ targets:
       - path: Resources
     settings:
       base:
-        PRODUCT_NAME: BiSiTu
+        PRODUCT_NAME: Bistu
         PRODUCT_BUNDLE_IDENTIFIER: edu.bistu.bisitu
         INFOPLIST_KEY_CFBundleDisplayName: 比斯兔
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
@@ -41,7 +41,7 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: 比斯兔
-        CFBundleName: BiSiTu
+        CFBundleName: Bistu
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: zh-Hans
@@ -54,10 +54,10 @@ targets:
           NSAllowsArbitraryLoads: true
         UIApplicationSupportsIndirectInputEvents: true
 schemes:
-  BiSiTu:
+  Bistu:
     build:
       targets:
-        BiSiTu: all
+        Bistu: all
     run:
       config: Debug
     archive:

@@ -68,8 +68,8 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
-          mv "$APK" "${{ github.workspace }}/BiSiTu-Android-${TAG}.apk"
-          echo "APK_NAME=BiSiTu-Android-${TAG}.apk" >> "$GITHUB_ENV"
+          mv "$APK" "${{ github.workspace }}/Bistu-Android-${TAG}.apk"
+          echo "APK_NAME=Bistu-Android-${TAG}.apk" >> "$GITHUB_ENV"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
@@ -95,8 +95,8 @@ jobs:
         working-directory: ios
         run: |
           xcodebuild \
-            -project BiSiTu.xcodeproj \
-            -scheme BiSiTu \
+            -project Bistu.xcodeproj \
+            -scheme Bistu \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -110,14 +110,14 @@ jobs:
         working-directory: ios
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
-          APP_PATH=$(find build/DerivedData -name "BiSiTu.app" -type d | head -1)
+          APP_PATH=$(find build/DerivedData -name "Bistu.app" -type d | head -1)
           test -n "$APP_PATH"
           rm -rf build/Payload
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/
           cd build
-          zip -qry "${{ github.workspace }}/BiSiTu-iOS-${TAG}.ipa" Payload
-          echo "IPA_NAME=BiSiTu-iOS-${TAG}.ipa" >> "$GITHUB_ENV"
+          zip -qry "${{ github.workspace }}/Bistu-iOS-${TAG}.ipa" Payload
+          echo "IPA_NAME=Bistu-iOS-${TAG}.ipa" >> "$GITHUB_ENV"
 
       - name: Upload iOS IPA artifact
         uses: actions/upload-artifact@v4
@@ -148,20 +148,20 @@ jobs:
       - name: Prepare release notes and checksums
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
-          APK="dist/BiSiTu-Android-${TAG}.apk"
-          IPA="dist/BiSiTu-iOS-${TAG}.ipa"
+          APK="dist/Bistu-Android-${TAG}.apk"
+          IPA="dist/Bistu-iOS-${TAG}.ipa"
           APK_SHA=$(sha256sum "$APK" | awk '{print $1}')
           IPA_SHA=$(sha256sum "$IPA" | awk '{print $1}')
           VERSION_CODE=$(grep -E 'versionCode\s*=\s*[0-9]+' app/build.gradle.kts | head -1 | grep -oE '[0-9]+')
           cat > release_notes.md <<EOF
-          ## 比斯兔 (BiSiTu) ${TAG} 双端正式发布
+          ## 比斯兔 (Bistu) ${TAG} 双端正式发布
 
           versionCode=${VERSION_CODE:-2}
           sha256=${APK_SHA}
 
           ### 下载文件
-          - **Android**：\`BiSiTu-Android-${TAG}.apk\`（可直接安装或应用内检查更新）
-          - **iOS**：\`BiSiTu-iOS-${TAG}.ipa\`（未签名安装包，支持 AltStore / SideStore / Sideloadly / TrollStore 侧载安装）
+          - **Android**：\`Bistu-Android-${TAG}.apk\`（可直接安装或应用内检查更新）
+          - **iOS**：\`Bistu-iOS-${TAG}.ipa\`（未签名安装包，支持 AltStore / SideStore / Sideloadly / TrollStore 侧载安装）
 
           ### 主要更新
           - 学期课表 + 逐周课表联合抓取合并，修正调课/停课/分周换教室与异常教师名
@@ -172,16 +172,16 @@ jobs:
           - **新增原生 SwiftUI iOS 16+ 客户端**（深海青 × 暖杏橙双端统一设计）
 
           ### SHA-256 校验
-          - \`BiSiTu-Android-${TAG}.apk\`: \`${APK_SHA}\`
-          - \`BiSiTu-iOS-${TAG}.ipa\`: \`${IPA_SHA}\`
+          - \`Bistu-Android-${TAG}.apk\`: \`${APK_SHA}\`
+          - \`Bistu-iOS-${TAG}.ipa\`: \`${IPA_SHA}\`
           EOF
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "比斯兔 BiSiTu ${{ inputs.tag || github.ref_name }}"
+          name: "比斯兔 Bistu ${{ inputs.tag || github.ref_name }}"
           tag_name: ${{ inputs.tag || github.ref_name }}
           body_path: release_notes.md
           files: |
-            dist/BiSiTu-Android-*.apk
-            dist/BiSiTu-iOS-*.ipa
+            dist/Bistu-Android-*.apk
+            dist/Bistu-iOS-*.ipa

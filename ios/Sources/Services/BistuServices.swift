@@ -355,7 +355,7 @@ enum UpdateService {
             throw NSError(domain: "UpdateService", code: -1, userInfo: [NSLocalizedDescriptionKey: "无效的更新地址"])
         }
         var req = URLRequest(url: url)
-        req.setValue("BiSiTu-Updater/1.1 (iOS)", forHTTPHeaderField: "User-Agent")
+        req.setValue("Bistu-Updater/1.1 (iOS)", forHTTPHeaderField: "User-Agent")
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         let (data, resp) = try await URLSession.shared.data(for: req)
         if let http = resp as? HTTPURLResponse, http.statusCode != 200 {

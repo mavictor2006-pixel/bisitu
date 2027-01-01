@@ -51,7 +51,7 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val FADE_OUT_DURATION = 400
 
 /**
- * 「比斯兔 BiSiTu」原创开屏语录页：
+ * 「比斯兔 Bistu」原创开屏语录页：
  * 深海青柔光背景 + 极简几何双耳兔徽章 + 暖杏橙大引号 + 轻触任意处跳过。
  */
 @Composable
@@ -136,7 +136,7 @@ fun SplashScreen(onTimeout: () -> Unit, onFadeStart: () -> Unit = {}) {
         ) {
             // 顶部品牌徽章
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BiSiTuBadge(
+                BistuBadge(
                     primary = primary,
                     accent = tertiary,
                     modifier = Modifier.size(38.dp)
@@ -147,7 +147,7 @@ fun SplashScreen(onTimeout: () -> Unit, onFadeStart: () -> Unit = {}) {
                     color = primary.copy(alpha = 0.14f)
                 ) {
                     Text(
-                        text = "比斯兔 · BiSiTu",
+                        text = "比斯兔 · Bistu",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -224,7 +224,7 @@ fun SplashScreen(onTimeout: () -> Unit, onFadeStart: () -> Unit = {}) {
 
 /** 极简几何双耳兔徽章，供开屏页与首页共享。 */
 @Composable
-fun BiSiTuBadge(
+fun BistuBadge(
     primary: Color,
     accent: Color,
     modifier: Modifier = Modifier

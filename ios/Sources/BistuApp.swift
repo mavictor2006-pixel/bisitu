@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct BiSiTuApp: App {
+struct BistuApp: App {
     @StateObject private var store = AppStore()
     @State private var selectedTab = 0
 
@@ -39,7 +39,7 @@ struct BiSiTuApp: App {
                     .badge(store.availableUpdate != nil ? "新" : nil)
                     .tag(4)
             }
-            .tint(BiSiTuColors.teal)
+            .tint(BistuColors.teal)
             .environmentObject(store)
             .task {
                 await store.checkForUpdateSilently()

@@ -27,7 +27,7 @@ data class AppReleaseInfo(
 
 object UpdateRepository {
     private const val GITHUB_MIRROR_PREFIX = "https://ghfast.top/"
-    private const val UA = "BiSiTu-Updater/1.0 (Android)"
+    private const val UA = "Bistu-Updater/1.0 (Android)"
 
     private val apiHttp: OkHttpClient = OkHttpClient.Builder()
         .followRedirects(true)

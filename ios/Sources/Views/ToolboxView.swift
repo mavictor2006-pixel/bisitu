@@ -29,7 +29,7 @@ struct ToolboxView: View {
                     LedgerSection()
                 }
             }
-            .background(BiSiTuColors.canvas.ignoresSafeArea())
+            .background(BistuColors.canvas.ignoresSafeArea())
             .navigationTitle("百宝箱")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -84,11 +84,11 @@ private struct StudyRoomSection: View {
                 VStack(spacing: 14) {
                     ZStack {
                         Circle()
-                            .stroke(BiSiTuColors.teal.opacity(0.16), lineWidth: 16)
+                            .stroke(BistuColors.teal.opacity(0.16), lineWidth: 16)
                         Circle()
                             .trim(from: 0, to: CGFloat(max(0, min(1, progress))))
                             .stroke(
-                                LinearGradient(colors: [BiSiTuColors.teal, BiSiTuColors.apricot], startPoint: .topLeading, endPoint: .bottomTrailing),
+                                LinearGradient(colors: [BistuColors.teal, BistuColors.apricot], startPoint: .topLeading, endPoint: .bottomTrailing),
                                 style: StrokeStyle(lineWidth: 16, lineCap: .round)
                             )
                             .rotationEffect(.degrees(-90))
@@ -103,7 +103,7 @@ private struct StudyRoomSection: View {
                             } label: {
                                 Text("当前：\(durationMinutes) 分钟 ✎")
                                     .font(.caption.weight(.medium))
-                                    .foregroundColor(BiSiTuColors.teal)
+                                    .foregroundColor(BistuColors.teal)
                             }
                         }
                     }
@@ -122,15 +122,15 @@ private struct StudyRoomSection: View {
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                                 .foregroundColor(durationMinutes == m ? .white : .primary)
-                                .background(durationMinutes == m ? BiSiTuColors.teal : Color.secondary.opacity(0.12))
+                                .background(durationMinutes == m ? BistuColors.teal : Color.secondary.opacity(0.12))
                                 .clipShape(Capsule())
                             }
                             Button("管理") { showManagePresets = true }
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .foregroundColor(BiSiTuColors.apricot)
-                                .background(BiSiTuColors.apricotSoft)
+                                .foregroundColor(BistuColors.apricot)
+                                .background(BistuColors.apricotSoft)
                                 .clipShape(Capsule())
                         }
                     }
@@ -145,7 +145,7 @@ private struct StudyRoomSection: View {
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(BiSiTuColors.teal)
+                                .background(BistuColors.teal)
                                 .clipShape(Capsule())
                         }
                         Button {
@@ -162,16 +162,16 @@ private struct StudyRoomSection: View {
                         } label: {
                             Text("记一笔")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundColor(BiSiTuColors.teal)
+                                .foregroundColor(BistuColors.teal)
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 12)
-                                .background(BiSiTuColors.tealSoft)
+                                .background(BistuColors.tealSoft)
                                 .clipShape(Capsule())
                         }
                     }
                 }
                 .padding(18)
-                .background(BiSiTuColors.card)
+                .background(BistuColors.card)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
 
                 // Subject, Note & Date Card
@@ -188,7 +188,7 @@ private struct StudyRoomSection: View {
                         .font(.caption)
                         Button("自定义") { showManageSubjects = true }
                             .font(.caption.weight(.semibold))
-                            .foregroundColor(BiSiTuColors.teal)
+                            .foregroundColor(BistuColors.teal)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -198,7 +198,7 @@ private struct StudyRoomSection: View {
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 6)
                                     .foregroundColor(selectedSubject == sub ? .white : .primary)
-                                    .background(selectedSubject == sub ? BiSiTuColors.apricot : Color.secondary.opacity(0.12))
+                                    .background(selectedSubject == sub ? BistuColors.apricot : Color.secondary.opacity(0.12))
                                     .clipShape(Capsule())
                             }
                         }
@@ -209,7 +209,7 @@ private struct StudyRoomSection: View {
                         .font(.subheadline)
                 }
                 .padding(16)
-                .background(BiSiTuColors.card)
+                .background(BistuColors.card)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
 
                 // History
@@ -233,7 +233,7 @@ private struct StudyRoomSection: View {
                             Spacer()
                             Text("\(s.minutes) min")
                                 .font(.subheadline.weight(.bold).monospacedDigit())
-                                .foregroundColor(BiSiTuColors.teal)
+                                .foregroundColor(BistuColors.teal)
                             Button { store.deleteStudySession(s) } label: {
                                 Image(systemName: "trash").font(.caption).foregroundColor(.secondary)
                             }
@@ -243,7 +243,7 @@ private struct StudyRoomSection: View {
                     }
                 }
                 .padding(16)
-                .background(BiSiTuColors.card)
+                .background(BistuColors.card)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .padding(16)
@@ -329,7 +329,7 @@ private struct HabitsAndDdlSection: View {
                             } label: {
                                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
                                     .font(.title3)
-                                    .foregroundColor(done ? BiSiTuColors.teal : .secondary)
+                                    .foregroundColor(done ? BistuColors.teal : .secondary)
                             }
                             .buttonStyle(.plain)
                             Text(h.name)
@@ -338,7 +338,7 @@ private struct HabitsAndDdlSection: View {
                             Spacer()
                             Text("🔥 \(h.currentStreak)天")
                                 .font(.caption.monospacedDigit())
-                                .foregroundColor(BiSiTuColors.apricot)
+                                .foregroundColor(BistuColors.apricot)
                         }
                     }
                     .onDelete { idx in
@@ -369,7 +369,7 @@ private struct HabitsAndDdlSection: View {
                             Spacer()
                             Text(left < 0 ? "已过期" : (left == 0 ? "今天" : "\(left)天"))
                                 .font(.subheadline.weight(.bold).monospacedDigit())
-                                .foregroundColor(left <= 2 ? .red : (left <= 7 ? BiSiTuColors.apricot : BiSiTuColors.teal))
+                                .foregroundColor(left <= 2 ? .red : (left <= 7 ? BistuColors.apricot : BistuColors.teal))
                         }
                     }
                     .onDelete { idx in
@@ -451,19 +451,19 @@ private struct LedgerSection: View {
                             Text("\(monthKey) 支出").font(.caption).foregroundColor(.secondary)
                             Text(String(format: "¥%.2f", monthExpense))
                                 .font(.title2.weight(.bold).monospacedDigit())
-                                .foregroundColor(BiSiTuColors.apricot)
+                                .foregroundColor(BistuColors.apricot)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("收入").font(.caption).foregroundColor(.secondary)
                             Text(String(format: "¥%.2f", monthIncome))
                                 .font(.headline.weight(.semibold).monospacedDigit())
-                                .foregroundColor(BiSiTuColors.teal)
+                                .foregroundColor(BistuColors.teal)
                         }
                     }
                     let ratio = store.monthlyBudget > 0 ? min(1.0, monthExpense / store.monthlyBudget) : 0
                     ProgressView(value: ratio)
-                        .tint(ratio > 0.9 ? .red : BiSiTuColors.teal)
+                        .tint(ratio > 0.9 ? .red : BistuColors.teal)
                     HStack {
                         Text(String(format: "月预算 ¥%.0f（剩余 ¥%.0f）", store.monthlyBudget, max(0, store.monthlyBudget - monthExpense)))
                             .font(.caption2.monospacedDigit())
@@ -481,7 +481,7 @@ private struct LedgerSection: View {
                 HStack {
                     Button("+ 记一笔账") { showAddEntry = true }
                         .font(.subheadline.weight(.semibold))
-                        .foregroundColor(BiSiTuColors.teal)
+                        .foregroundColor(BistuColors.teal)
                     Spacer()
                     Menu("自定义分类") {
                         Button("编辑支出分类") { editIncomeCats = false; showCatEditor = true }
@@ -506,7 +506,7 @@ private struct LedgerSection: View {
                             Spacer()
                             Text(String(format: "%@¥%.2f", entry.isIncome ? "+" : "-", entry.amount))
                                 .font(.subheadline.weight(.bold).monospacedDigit())
-                                .foregroundColor(entry.isIncome ? BiSiTuColors.teal : .primary)
+                                .foregroundColor(entry.isIncome ? BistuColors.teal : .primary)
                         }
                     }
                     .onDelete { idx in
@@ -629,7 +629,7 @@ struct CanteenPickerView: View {
                         Spacer()
                     }
                     .padding(.vertical, 10)
-                    .background(BiSiTuColors.apricot)
+                    .background(BistuColors.apricot)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -638,7 +638,7 @@ struct CanteenPickerView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("今天就吃：\(p.name)")
                             .font(.headline.weight(.bold))
-                            .foregroundColor(BiSiTuColors.teal)
+                            .foregroundColor(BistuColors.teal)
                         Text("\(p.locationBadge) · \(p.note)")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -657,10 +657,10 @@ struct CanteenPickerView: View {
                         Spacer()
                         Text(stall.shortTag)
                             .font(.caption2.weight(.semibold))
-                            .foregroundColor(BiSiTuColors.teal)
+                            .foregroundColor(BistuColors.teal)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(BiSiTuColors.tealSoft)
+                            .background(BistuColors.tealSoft)
                             .clipShape(Capsule())
                     }
                 }
@@ -704,17 +704,17 @@ struct CampusPayView: View {
                 HStack {
                     Text("已绑定个人一卡通")
                         .font(.caption)
-                        .foregroundColor(BiSiTuColors.teal)
+                        .foregroundColor(BistuColors.teal)
                     Spacer()
                     Button("刷新") { reloadToken += 1 }.font(.caption)
                     Button("重新绑定") {
                         draft = store.yktOpenId
                         store.saveYktOpenId("")
-                    }.font(.caption).foregroundColor(BiSiTuColors.apricot)
+                    }.font(.caption).foregroundColor(BistuColors.apricot)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(BiSiTuColors.card)
+                .background(BistuColors.card)
 
                 AuthenticatedWebView(urlString: payURL, reloadToken: reloadToken)
             }

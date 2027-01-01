@@ -39,7 +39,7 @@ struct TodayView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
-            .background(BiSiTuColors.canvas.ignoresSafeArea())
+            .background(BistuColors.canvas.ignoresSafeArea())
             .navigationTitle("比斯兔")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -54,7 +54,7 @@ struct TodayView: View {
                             ProgressView().scaleEffect(0.8)
                         } else {
                             Image(systemName: store.isLoggedIn ? "arrow.clockwise" : "person.crop.circle")
-                                .foregroundColor(BiSiTuColors.teal)
+                                .foregroundColor(BistuColors.teal)
                         }
                     }
                 }
@@ -79,7 +79,7 @@ struct TodayView: View {
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                BiSiTuLogoView(size: 38)
+                BistuLogoView(size: 38)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.schedule != nil ? "第 \(store.actualCurrentWeek) 周 · 星期\(WeekUtils.dayLabels[WeekUtils.isoWeekday()] ?? "一")" : "尚未同步课表")
                         .font(.caption.weight(.semibold))
@@ -102,7 +102,7 @@ struct TodayView: View {
                 } label: {
                     Text("统一身份认证登录")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundColor(BiSiTuColors.tealDeep)
+                        .foregroundColor(BistuColors.tealDeep)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(Color.white)
@@ -114,7 +114,7 @@ struct TodayView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(
-                colors: [BiSiTuColors.heroStart, BiSiTuColors.heroEnd],
+                colors: [BistuColors.heroStart, BistuColors.heroEnd],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -124,10 +124,10 @@ struct TodayView: View {
 
     private var bentoGrid: some View {
         HStack(spacing: 12) {
-            bentoTile(title: "校园付款码", subtitle: "免微信出示", icon: "qrcode", tint: BiSiTuColors.teal) {
+            bentoTile(title: "校园付款码", subtitle: "免微信出示", icon: "qrcode", tint: BistuColors.teal) {
                 showPay = true
             }
-            bentoTile(title: "二课学工", subtitle: "活动与学分", icon: "sparkles", tint: BiSiTuColors.apricot) {
+            bentoTile(title: "二课学工", subtitle: "活动与学分", icon: "sparkles", tint: BistuColors.apricot) {
                 showSecondClass = true
             }
             bentoTile(title: "今天吃啥", subtitle: "一二食全收录", icon: "fork.knife", tint: .blue) {
@@ -161,7 +161,7 @@ struct TodayView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .background(BiSiTuColors.card)
+            .background(BistuColors.card)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -179,7 +179,7 @@ struct TodayView: View {
                 VStack(spacing: 2) {
                     Text("\(max(0, daysLeft))")
                         .font(.title2.weight(.bold).monospacedDigit())
-                        .foregroundColor(BiSiTuColors.apricot)
+                        .foregroundColor(BistuColors.apricot)
                     Text("天后")
                         .font(.caption2)
                         .foregroundColor(.secondary)
@@ -189,7 +189,7 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("下一场考试")
                         .font(.caption2.weight(.semibold))
-                        .foregroundColor(BiSiTuColors.apricot)
+                        .foregroundColor(BistuColors.apricot)
                     Text(exam.courseName)
                         .font(.subheadline.weight(.bold))
                         .foregroundColor(.primary)
@@ -205,7 +205,7 @@ struct TodayView: View {
                     .foregroundColor(.secondary)
             }
             .padding(14)
-            .background(BiSiTuColors.card)
+            .background(BistuColors.card)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -221,14 +221,14 @@ struct TodayView: View {
                     selectedTab = 1
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundColor(BiSiTuColors.teal)
+                .foregroundColor(BistuColors.teal)
             }
 
             if todayCourses.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "sun.max.fill")
                         .font(.title2)
-                        .foregroundColor(BiSiTuColors.apricot)
+                        .foregroundColor(BistuColors.apricot)
                     Text(store.isLoggedIn ? "今天没有排课，好好享受或去自习室专注一会儿" : "登录同步后自动显示今日课程")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
@@ -236,7 +236,7 @@ struct TodayView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
-                .background(BiSiTuColors.card)
+                .background(BistuColors.card)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             } else {
                 VStack(spacing: 0) {
@@ -252,7 +252,7 @@ struct TodayView: View {
                             .frame(width: 48, alignment: .trailing)
 
                             RoundedRectangle(cornerRadius: 2)
-                                .fill(BiSiTuColors.courseColors(for: course.name).fg)
+                                .fill(BistuColors.courseColors(for: course.name).fg)
                                 .frame(width: 4, height: 38)
 
                             VStack(alignment: .leading, spacing: 2) {
@@ -276,7 +276,7 @@ struct TodayView: View {
                         }
                     }
                 }
-                .background(BiSiTuColors.card)
+                .background(BistuColors.card)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
         }

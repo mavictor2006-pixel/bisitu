@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-enum BiSiTuColors {
+enum BistuColors {
     static func adaptive(light: UInt32, dark: UInt32) -> Color {
         Color(UIColor { traits in
             let hex = traits.userInterfaceStyle == .dark ? dark : light
@@ -65,7 +65,7 @@ enum BiSiTuColors {
     }
 }
 
-struct BiSiTuLogoView: View {
+struct BistuLogoView: View {
     var size: CGFloat = 34
 
     var body: some View {

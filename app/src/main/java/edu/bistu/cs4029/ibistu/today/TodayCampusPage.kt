@@ -60,14 +60,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import edu.bistu.cs4029.ibistu.common.state.AppState
-import edu.bistu.cs4029.ibistu.common.ui.theme.BiSiTuHeroEndDark
-import edu.bistu.cs4029.ibistu.common.ui.theme.BiSiTuHeroEndLight
-import edu.bistu.cs4029.ibistu.common.ui.theme.BiSiTuHeroStartDark
-import edu.bistu.cs4029.ibistu.common.ui.theme.BiSiTuHeroStartLight
+import edu.bistu.cs4029.ibistu.common.ui.theme.BistuHeroEndDark
+import edu.bistu.cs4029.ibistu.common.ui.theme.BistuHeroEndLight
+import edu.bistu.cs4029.ibistu.common.ui.theme.BistuHeroStartDark
+import edu.bistu.cs4029.ibistu.common.ui.theme.BistuHeroStartLight
 import edu.bistu.cs4029.ibistu.common.ui.theme.IBistuTheme
 import edu.bistu.cs4029.ibistu.schedule.Course
 import edu.bistu.cs4029.ibistu.schedule.Exam
-import edu.bistu.cs4029.ibistu.text.BiSiTuBadge
+import edu.bistu.cs4029.ibistu.text.BistuBadge
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 
@@ -233,7 +233,7 @@ private fun TodayHeader(model: TodayCampusUiModel) {
             )
         }
         Spacer(Modifier.width(12.dp))
-        BiSiTuBadge(
+        BistuBadge(
             primary = MaterialTheme.colorScheme.primary,
             accent = MaterialTheme.colorScheme.tertiary,
             modifier = Modifier.size(50.dp)
@@ -247,8 +247,8 @@ private fun HighlightedCourseCard(
     onOpenSchedule: () -> Unit
 ) {
     val isDark = isSystemInDarkTheme()
-    val startColor = if (isDark) BiSiTuHeroStartDark else BiSiTuHeroStartLight
-    val endColor = if (isDark) BiSiTuHeroEndDark else BiSiTuHeroEndLight
+    val startColor = if (isDark) BistuHeroStartDark else BistuHeroStartLight
+    val endColor = if (isDark) BistuHeroEndDark else BistuHeroEndLight
     val accentGlow = MaterialTheme.colorScheme.tertiary
 
     Surface(

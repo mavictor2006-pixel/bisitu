@@ -34,7 +34,7 @@ struct ScheduleView: View {
                 if !store.statusMessage.isEmpty {
                     Text(store.statusMessage)
                         .font(.caption2)
-                        .foregroundColor(BiSiTuColors.teal)
+                        .foregroundColor(BistuColors.teal)
                         .padding(.bottom, 4)
                 }
                 if !store.errorMessage.isEmpty {
@@ -61,7 +61,7 @@ struct ScheduleView: View {
                                     if !store.isLoggedIn {
                                         Button("登录教务同步") { showLogin = true }
                                             .font(.subheadline.weight(.semibold))
-                                            .foregroundColor(BiSiTuColors.teal)
+                                            .foregroundColor(BistuColors.teal)
                                     }
                                 }
                                 .frame(width: geo.size.width, height: 140)
@@ -71,7 +71,7 @@ struct ScheduleView: View {
                     .frame(height: rowHeight * CGFloat(sectionCount) + 12)
                 }
             }
-            .background(BiSiTuColors.canvas.ignoresSafeArea())
+            .background(BistuColors.canvas.ignoresSafeArea())
             .navigationTitle(store.schedule?.termName ?? "课程表")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -160,10 +160,10 @@ struct ScheduleView: View {
                     store.currentWeek = store.actualCurrentWeek
                 }
                 .font(.caption.weight(.semibold))
-                .foregroundColor(BiSiTuColors.teal)
+                .foregroundColor(BistuColors.teal)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(BiSiTuColors.tealSoft)
+                .background(BistuColors.tealSoft)
                 .clipShape(Capsule())
             }
 
@@ -180,7 +180,7 @@ struct ScheduleView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(BiSiTuColors.card)
+        .background(BistuColors.card)
     }
 
     private var weekdayHeader: some View {
@@ -206,7 +206,7 @@ struct ScheduleView: View {
                 VStack(spacing: 1) {
                     Text(WeekUtils.dayLabels[day] ?? "")
                         .font(.caption.weight(.bold))
-                        .foregroundColor(isToday ? .white : BiSiTuColors.teal)
+                        .foregroundColor(isToday ? .white : BistuColors.teal)
                     if let d = dayNum {
                         Text("\(d)")
                             .font(.system(size: 9))
@@ -217,13 +217,13 @@ struct ScheduleView: View {
                 .frame(maxWidth: .infinity)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(isToday ? BiSiTuColors.teal : Color.clear)
+                        .fill(isToday ? BistuColors.teal : Color.clear)
                         .padding(.horizontal, 2)
                 )
             }
         }
         .padding(.vertical, 4)
-        .background(BiSiTuColors.card.opacity(0.8))
+        .background(BistuColors.card.opacity(0.8))
     }
 
     private func gridBackground(dayWidth: CGFloat) -> some View {
@@ -260,7 +260,7 @@ struct ScheduleView: View {
             let y = rowHeight * CGFloat(b - 1) + 1.5
             let w = max(10, dayWidth - 3)
             let h = max(20, rowHeight * span - 3)
-            let colors = BiSiTuColors.courseColors(for: course.name)
+            let colors = BistuColors.courseColors(for: course.name)
             let overlaps = weekCourses.filter {
                 $0.dayOfWeek == course.dayOfWeek &&
                 $0.beginSection <= course.endSection &&
@@ -352,8 +352,8 @@ private struct WeekPickerSheet: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .foregroundColor(isSelected ? .white : (isActual ? BiSiTuColors.teal : .primary))
-                            .background(isSelected ? BiSiTuColors.teal : (isActual ? BiSiTuColors.tealSoft : BiSiTuColors.card))
+                            .foregroundColor(isSelected ? .white : (isActual ? BistuColors.teal : .primary))
+                            .background(isSelected ? BistuColors.teal : (isActual ? BistuColors.tealSoft : BistuColors.card))
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .buttonStyle(.plain)
@@ -361,7 +361,7 @@ private struct WeekPickerSheet: View {
                 }
                 .padding(16)
             }
-            .background(BiSiTuColors.canvas.ignoresSafeArea())
+            .background(BistuColors.canvas.ignoresSafeArea())
             .navigationTitle("快速切换教学周")
             .navigationBarTitleDisplayMode(.inline)
         }

@@ -137,7 +137,7 @@ final class BistuSession {
 
     func get(urlString: String, headers: [String: String] = [:]) async throws -> String {
         guard let url = URL(string: urlString) else {
-            throw NSError(domain: "BiSiTu", code: -1, userInfo: [NSLocalizedDescriptionKey: "无效的请求地址"])
+            throw NSError(domain: "Bistu", code: -1, userInfo: [NSLocalizedDescriptionKey: "无效的请求地址"])
         }
         var req = URLRequest(url: url)
         req.httpMethod = "GET"
@@ -151,7 +151,7 @@ final class BistuSession {
 
     func postForm(urlString: String, form: [String: String], headers: [String: String] = [:]) async throws -> String {
         guard let url = URL(string: urlString) else {
-            throw NSError(domain: "BiSiTu", code: -1, userInfo: [NSLocalizedDescriptionKey: "无效的请求地址"])
+            throw NSError(domain: "Bistu", code: -1, userInfo: [NSLocalizedDescriptionKey: "无效的请求地址"])
         }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
@@ -194,7 +194,7 @@ struct BistuSSOLoginSheet: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(BiSiTuColors.card)
+                .background(BistuColors.card)
 
                 SSOWebViewContainer { message, completed in
                     statusText = message

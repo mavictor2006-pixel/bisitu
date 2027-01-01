@@ -25,7 +25,7 @@ struct AcademicsView: View {
                     SecondClassWebView()
                 }
             }
-            .background(BiSiTuColors.canvas.ignoresSafeArea())
+            .background(BistuColors.canvas.ignoresSafeArea())
             .navigationTitle("学业")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -57,15 +57,15 @@ struct AcademicsView: View {
         return List {
             Section {
                 HStack(spacing: 12) {
-                    statBox(title: "加权绩点", value: String(format: "%.2f", simSummary.weightedGPA), accent: BiSiTuColors.teal)
-                    statBox(title: "加权均分", value: String(format: "%.1f", simSummary.averageScore), accent: BiSiTuColors.apricot)
+                    statBox(title: "加权绩点", value: String(format: "%.2f", simSummary.weightedGPA), accent: BistuColors.teal)
+                    statBox(title: "加权均分", value: String(format: "%.1f", simSummary.averageScore), accent: BistuColors.apricot)
                     statBox(title: "已获学分", value: String(format: "%.1f", simSummary.earnedCredits), accent: .blue)
                 }
                 if !whatIfDeltas.isEmpty {
                     HStack {
                         Text(String(format: "沙盘模拟中（原始 %.2f → %.2f）", baseSummary.weightedGPA, simSummary.weightedGPA))
                             .font(.caption)
-                            .foregroundColor(BiSiTuColors.apricot)
+                            .foregroundColor(BistuColors.apricot)
                         Spacer()
                         Button("重置") { whatIfDeltas.removeAll() }
                             .font(.caption.weight(.semibold))
@@ -96,7 +96,7 @@ struct AcademicsView: View {
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(whatIfDeltas[item.id] != nil ? String(format: "%.0f*", currentScore) : item.scoreText)
                                         .font(.headline.weight(.bold).monospacedDigit())
-                                        .foregroundColor(item.isPassed ? BiSiTuColors.teal : .red)
+                                        .foregroundColor(item.isPassed ? BistuColors.teal : .red)
                                     Text(item.countsInGpa ? String(format: "绩点 %.2f", displayGp) : "不计绩点")
                                         .font(.caption2.monospacedDigit())
                                         .foregroundColor(.secondary)
@@ -111,7 +111,7 @@ struct AcademicsView: View {
                                     in: 60...100,
                                     step: 1
                                 )
-                                .tint(BiSiTuColors.teal)
+                                .tint(BistuColors.teal)
                             }
                         }
                         .padding(.vertical, 2)
@@ -152,16 +152,16 @@ struct AcademicsView: View {
                             if !exam.examType.isEmpty {
                                 Text(exam.examType)
                                     .font(.caption2.weight(.semibold))
-                                    .foregroundColor(BiSiTuColors.apricot)
+                                    .foregroundColor(BistuColors.apricot)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 2)
-                                    .background(BiSiTuColors.apricotSoft)
+                                    .background(BistuColors.apricotSoft)
                                     .clipShape(Capsule())
                             }
                         }
                         Text("\(exam.examDate) \(exam.examTime)")
                             .font(.subheadline.monospacedDigit())
-                            .foregroundColor(BiSiTuColors.teal)
+                            .foregroundColor(BistuColors.teal)
                         HStack {
                             Text([exam.campus, exam.location].filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.caption)
@@ -209,7 +209,7 @@ struct SecondClassWebView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(BiSiTuColors.card)
+            .background(BistuColors.card)
 
             AuthenticatedWebView(urlString: targetURL, reloadToken: reloadToken)
         }
