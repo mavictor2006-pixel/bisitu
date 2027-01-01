@@ -104,15 +104,15 @@ class AppState(context: Context) {
     fun checkForUpdateSilently(force: Boolean = false) {
         appScope.launch {
             val now = System.currentTimeMillis()
-            if (!force && now - prefs.lastUpdateCheckMs < 4L * 60L * 60L * 1000L && availableUpdate == null) {
+            if (!force && now - prefs.lastUpdateCheckMs < 60_000L && availableUpdate == null) {
                 return@launch
             }
             val feedUrl = prefs.updateFeedUrl
             if (feedUrl.isBlank()) return@launch
             val (currentCode, currentName) = runCatching {
                 val info = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
-                PackageInfoCompat.getLongVersionCode(info) to (info.versionName ?: "1.1.2")
-            }.getOrDefault(4L to "1.1.2")
+                PackageInfoCompat.getLongVersionCode(info) to (info.versionName ?: "1.1.3")
+            }.getOrDefault(5L to "1.1.3")
             val result = UpdateRepository.checkLatestRelease(feedUrl)
             val remote = result.getOrNull() ?: return@launch
             prefs.lastUpdateCheckMs = now
@@ -155,6 +155,7 @@ class AppState(context: Context) {
     var autoReloginEnabled by mutableStateOf(prefs.autoReloginEnabled)
     var availableUpdate by mutableStateOf<AppReleaseInfo?>(null)
     var showUpdatePrompt by mutableStateOf(false)
+    var autoStartUpdateDownload by mutableStateOf(false)
     var isLoggingIn by mutableStateOf(false)
     var loginResult by mutableStateOf<LoginResult?>(null)
     var isLoggedIn by mutableStateOf(false)

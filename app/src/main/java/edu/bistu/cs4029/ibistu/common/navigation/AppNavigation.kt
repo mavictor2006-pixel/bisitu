@@ -264,6 +264,8 @@ fun IBistuApp(state: AppState) {
             )
             AppDestination.UPDATE -> UpdatePage(
                 initialRelease = state.availableUpdate,
+                autoStartDownload = state.autoStartUpdateDownload,
+                onAutoDownloadConsumed = { state.autoStartUpdateDownload = false },
                 onBack = {
                     currentDestination = previousDestination.takeIf { it != AppDestination.UPDATE } ?: AppDestination.SETTINGS
                 }
@@ -335,6 +337,7 @@ fun IBistuApp(state: AppState) {
             confirmButton = {
                 Button(onClick = {
                     state.showUpdatePrompt = false
+                    state.autoStartUpdateDownload = true
                     navigateTo(AppDestination.UPDATE)
                 }) { Text("立即更新") }
             },

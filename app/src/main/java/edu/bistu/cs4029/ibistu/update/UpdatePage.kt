@@ -41,6 +41,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +64,8 @@ import java.io.File
 fun UpdatePage(
     onBack: () -> Unit,
     initialRelease: AppReleaseInfo? = null,
+    autoStartDownload: Boolean = false,
+    onAutoDownloadConsumed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -106,6 +109,48 @@ fun UpdatePage(
         val installRes = UpdateRepository.installApk(context, apkFile)
         if (installRes.isFailure) {
             errorMsg = "调起系统安装器失败：${installRes.exceptionOrNull()?.message.orEmpty()}"
+        }
+    }
+
+    fun startDownloadAndInstall(info: AppReleaseInfo) {
+        if (downloading) return
+        val cached = downloadedApk
+        if (cached != null && cached.exists() &&
+            cached.name.contains(info.versionName)
+        ) {
+            triggerInstall(cached)
+            return
+        }
+        downloading = true
+        downloadedBytes = 0L
+        totalBytes = info.fileSizeBytes
+        errorMsg = ""
+        scope.launch {
+            val res = UpdateRepository.downloadApk(
+                context = context,
+                release = info,
+                useMirror = useMirror,
+                onProgress = { cur, tot ->
+                    downloadedBytes = cur
+                    totalBytes = tot
+                }
+            )
+            downloading = false
+            if (res.isSuccess) {
+                val file = res.getOrThrow()
+                downloadedApk = file
+                triggerInstall(file)
+            } else {
+                errorMsg = res.exceptionOrNull()?.message ?: "下载安装包失败"
+            }
+        }
+    }
+
+    LaunchedEffect(autoStartDownload, releaseInfo) {
+        val target = releaseInfo
+        if (autoStartDownload && target != null && hasNewVersion && !downloading) {
+            onAutoDownloadConsumed()
+            startDownloadAndInstall(target)
         }
     }
 
@@ -427,38 +472,7 @@ fun UpdatePage(
                         if (hasNewVersion) {
                             Button(
                                 enabled = !downloading,
-                                onClick = {
-                                    val cached = downloadedApk
-                                    if (cached != null && cached.exists() &&
-                                        cached.name.contains(info.versionName)
-                                    ) {
-                                        triggerInstall(cached)
-                                        return@Button
-                                    }
-                                    downloading = true
-                                    downloadedBytes = 0L
-                                    totalBytes = info.fileSizeBytes
-                                    errorMsg = ""
-                                    scope.launch {
-                                        val res = UpdateRepository.downloadApk(
-                                            context = context,
-                                            release = info,
-                                            useMirror = useMirror,
-                                            onProgress = { cur, tot ->
-                                                downloadedBytes = cur
-                                                totalBytes = tot
-                                            }
-                                        )
-                                        downloading = false
-                                        if (res.isSuccess) {
-                                            val file = res.getOrThrow()
-                                            downloadedApk = file
-                                            triggerInstall(file)
-                                        } else {
-                                            errorMsg = res.exceptionOrNull()?.message ?: "下载安装包失败"
-                                        }
-                                    }
-                                },
+                                onClick = { startDownloadAndInstall(info) },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))

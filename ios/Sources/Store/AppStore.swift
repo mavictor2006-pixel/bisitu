@@ -104,11 +104,11 @@ final class AppStore: ObservableObject {
     func checkForUpdateSilently(force: Bool = false) async {
         let nowMs = Date().timeIntervalSince1970 * 1000.0
         let lastMs = UserDefaults.standard.double(forKey: Keys.lastUpdateCheck)
-        if !force && (nowMs - lastMs) < (4.0 * 60.0 * 60.0 * 1000.0) && availableUpdate == nil {
+        if !force && (nowMs - lastMs) < (60.0 * 1000.0) && availableUpdate == nil {
             return
         }
-        let currentShort = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.2"
-        let currentBuild = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "4") ?? 4
+        let currentShort = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.3"
+        let currentBuild = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "5") ?? 5
         guard let remote = try? await UpdateService.checkLatestRelease() else { return }
         UserDefaults.standard.set(nowMs, forKey: Keys.lastUpdateCheck)
         let isNewer = remote.versionCode > 0
